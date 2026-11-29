@@ -2740,8 +2740,10 @@ function doCover(mid,sire){const m=H(mid);confirmBox(`Faire saillir <b>${esc(m.n
 function viewMoney(){
   const worth=S.horses.reduce((s,h)=>s+mkt(h),0);
   const cats=[['gains','Allocations et primes'],['ventes','Ventes'],['achats','Achats'],['pension','Pensions'],['courses','Engagements et montes'],['elevage','Élevage (saillies)'],['frais','Frais vétérinaires']];
-  return `${tag('Finances')}<h2>${keur(S.cash)}</h2>
-  <div class="kpis"><div><span>Capital de départ</span><b>${keur(S.cap0)}</b></div><div><span>Valeur des chevaux</span><b>${keur(worth)}</b></div><div><span>Patrimoine</span><b>${keur(S.cash+worth)}</b></div><div><span>Résultat</span><b class="${S.cash+worth-S.cap0>=0?'pos':'neg'}">${keur(S.cash+worth-S.cap0)}</b></div></div>
+  const land=typeof farmValue==='function'?farmValue():0;const pat=S.cash+worth+land;
+  return `${tag('Finances')}<h2>${keur(S.cash)}</h2><p class="small muted" style="margin-top:-6px">Argent disponible sur ton compte</p>
+  <div class="kpis"><div><span>Capital de départ</span><b>${keur(S.cap0)}</b></div><div><span>Valeur des chevaux</span><b>${keur(worth)}</b></div>${land?`<div><span>Valeur du haras</span><b>${keur(land)}</b></div>`:''}<div><span>Patrimoine</span><b>${keur(pat)}</b></div><div><span>Résultat</span><b class="${pat-S.cap0>=0?'pos':'neg'}">${keur(pat-S.cap0)}</b></div></div>
+  <p class="small muted">Patrimoine = argent disponible + valeur estimée de tes chevaux${land?' + valeur de ton haras':''}.</p>
   <div class="panel"><span class="lbl">Depuis le début</span>${cats.map(([k,n])=>`<p class="rowp"><span>${n}</span><b class="${(S.tot[k]||0)>=0?'pos':'neg'}">${keur(S.tot[k]||0)}</b></p>`).join('')}</div>
   <div class="panel"><span class="lbl">Dernières opérations</span>${S.log.slice(0,40).map(x=>`<p class="rowp"><span>${esc(x.l)}<small class="muted"> · ${fd(x.d,{day:'numeric',month:'short'})}</small></span><b class="${x.a>=0?'pos':'neg'}">${keur(x.a)}</b></p>`).join('')||'<p class="muted">Aucune opération.</p>'}</div>
   <p class="muted small">Pensions estimées : entraîneurs 1 800 à 2 800 € par mois, haras 750 € par mois, étalon 3 000 € par mois.</p>${creditsHTML()}`;
