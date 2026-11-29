@@ -490,13 +490,20 @@ details summary{cursor:pointer;color:var(--ink-2);margin:6px 0}
 .t2act .btn small{font-family:'Saira',sans-serif;font-weight:500;text-transform:none;letter-spacing:0;font-size:.8rem;opacity:.75;margin-top:2px}
 .t2act .link{align-self:center}
 
+
+/* Accueil : deux photos (l'Arc et les juments au pré) */
+.t2bg.duo{display:flex;background:#07130e}
+.t2p{position:relative;flex:1;overflow:hidden}
+.t2p img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50% !important}
+.t2p+.t2p{border-left:2px solid rgba(245,197,66,.55)}
 @media (max-aspect-ratio:1/1){
- .t2bg{background:radial-gradient(ellipse at 50% 50%,#12301f 0%,#07130e 70%)}
- .t2bg .scene{top:50%;bottom:auto;left:0;right:0;height:auto;aspect-ratio:3/2;transform:translateY(-50%)}
- .t2bg .scene img{object-position:50% 50% !important;-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 14%,#000 86%,transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#000 14%,#000 86%,transparent 100%)}
- .t2bg::after{background:none}
- .t2mid{padding-top:calc(14vh + env(safe-area-inset-top,0px))}
+ .t2bg.duo{flex-direction:column;justify-content:center;gap:0;background:radial-gradient(ellipse at 50% 50%,#12301f 0%,#07130e 70%)}
+ .t2p{flex:none;width:100%;aspect-ratio:3/2}
+ .t2p+.t2p{border-left:0;border-top:2px solid rgba(245,197,66,.55)}
+ .t2bg.duo::after{background:linear-gradient(180deg,rgba(6,17,12,.9) 0%,rgba(6,17,12,0) 22%,rgba(6,17,12,0) 78%,rgba(6,17,12,.9) 100%)}
+ .t2mid{padding-top:calc(6vh + env(safe-area-inset-top,0px))}
 }
+.t2m img{object-position:78% 50% !important}
 </style>
 </head><body>
 <div id="app"></div>
@@ -2267,7 +2274,7 @@ function hud(){return `<header class="hud"><button class="who" onclick="openMenu
 function renderTitle(){
   const saved=load();
   app.innerHTML=`<div class="screen title2">
-    <div class="t2bg">${scene('title')}</div>
+    <div class="t2bg duo"><div class="t2p">${phImg('s14')}</div><div class="t2p t2m">${phImg('u48')}</div></div>
     <div class="t2mid">
       <h1 class="t2name">Casaque d'Or</h1>
     </div>
