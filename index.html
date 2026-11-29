@@ -2746,7 +2746,7 @@ function viewMoney(){
   <p class="small muted">Patrimoine = argent disponible + valeur estimée de tes chevaux${land?' + valeur de ton haras':''}.</p>
   <div class="panel"><span class="lbl">Depuis le début</span>${cats.map(([k,n])=>`<p class="rowp"><span>${n}</span><b class="${(S.tot[k]||0)>=0?'pos':'neg'}">${keur(S.tot[k]||0)}</b></p>`).join('')}</div>
   <div class="panel"><span class="lbl">Dernières opérations</span>${S.log.slice(0,40).map(x=>`<p class="rowp"><span>${esc(x.l)}<small class="muted"> · ${fd(x.d,{day:'numeric',month:'short'})}</small></span><b class="${x.a>=0?'pos':'neg'}">${keur(x.a)}</b></p>`).join('')||'<p class="muted">Aucune opération.</p>'}</div>
-  <p class="muted small">Pensions estimées : entraîneurs 1 800 à 2 800 € par mois, haras 750 € par mois, étalon 3 000 € par mois.</p>${creditsHTML()}`;
+  <p class="muted small">Pensions estimées : entraîneurs 1 800 à 2 800 € par mois, haras 750 € par mois, étalon 3 000 € par mois.</p>`;
 }
 
 /* ---------- Semaine & résultats ---------- */
@@ -2904,6 +2904,7 @@ function openMenu(){openSheet(`<h2>Menu</h2><div class="sh-head">${silkSVG(S.sil
   <button class="btn ghost" onclick="closeSheet(true);U.screen='title';go(render)">Écran titre</button>
   <button class="btn ghost" onclick="S.rt=!RT_ON();if(S.rt){S.rtInit=0;refreshRealWeek()}else{S.races=buildProgram()}save();closeSheet(true);renderMain()">Courses : ${RT_ON()?'vraies courses en temps réel ✓ (passer en mode rapide)':'mode rapide (passer aux vraies courses en temps réel)'}</button>
   <button class="btn ghost" onclick="openTransfer()">Transférer ma partie</button>
+  <button class="link" onclick="openSheet(creditsHTML())">Crédits photos</button>
   <button class="btn ghost" onclick="confirmBox('Effacer cette partie et recommencer ?','Effacer',()=>{try{localStorage.removeItem(SAVE)}catch(e){};S=null;closeSheet(true);U.screen='title';go(render)})">Nouvelle partie</button>
   <div class="panel"><span class="lbl">Sources des données réelles</span><p class="small muted">Catalogues Arqana Autumn Sale et Vente d'Élevage 2026 (arqana.com). Statistiques 2026 des entraîneurs et jockeys (hipika.fr, d'après France Galop). Tarifs 2026 des étalons publiés par Juddmonte, Darley, Coolmore, Aga Khan Studs, Ballylinch et le Haras d'Etreham. Âges, aptitudes, estimations, pensions et frais de monte sont simulés.</p></div>`)}
 
