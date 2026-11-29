@@ -3101,7 +3101,9 @@ const farmHa=()=>{const F=farmOf();return F?(S.farm.ha!=null?S.farm.ha:F.ha):0};
 const farmCap=()=>{const F=farmOf();return F?Math.min(F.box,Math.floor(farmHa())):0}; // 1 ha minimum par cheval
 const appre=()=>S.farm.mk||1; // indice du marché immobilier, qui bouge chaque semaine
 const inFarm=h=>{const F=farmOf();if(!F||!atHome(h))return false;return homeHorses().slice(0,farmCap()).includes(h)};
-const farmValue=()=>{const F=farmOf();if(!F)return 0;return nice((S.farm.price+(farmHa()-F.ha)*F.land)*appre())};
+/* Travaux et équipements (boxes, abris, clôtures, herbages…) : ils restent dans la valeur du domaine, à 80 % */
+const farmWorks=()=>{if(!S.farm)return 0;const sfx='· '+S.farm.name;return -(S.log||[]).filter(x=>x.c==='achats'&&String(x.l).endsWith(sfx)&&!/^Achat (du domaine|de )/.test(x.l)&&x.d>=(S.farm.since||0)).reduce((s,x)=>s+x.a,0)};
+const farmValue=()=>{const F=farmOf();if(!F)return 0;return nice((S.farm.price+(farmHa()-F.ha)*F.land)*appre()+farmWorks()*.8)};
 const farmBonus=h=>{const F=farmOf();if(!F)return 1;return (h.bredAt&&h.bredAt===S.farm.name?1+F.prest:1)*(inFarm(h)||h.bredAt===S.farm.name?condBonus():1)};
 function farmPanel(){const F=farmOf();const hh=homeHorses();const pens=hh.length*750;
   if(!F)return `<div class="panel farm"><span class="lbl" style="color:var(--gold)">Ton domaine</span><p>Tes ${hh.length||''} chevaux hors entraînement sont en pension chez d'autres${hh.length?`, pour ${eur(pens)} par mois au total`:''} (750 € par mois et par cheval).</p><p class="small muted">Achète ton propre haras : la pension coûte moins cher, tu paies le personnel, et les foals nés chez toi portent ton nom d'éleveur, ce qui les valorise en vente. Surtout, tes jeunes chevaux y grandissent mieux qu'en pension : plus de potentiel, meilleure santé. Tu peux aussi louer tes boxes libres à d'autres propriétaires. Plus cher au départ et plus risqué, mais ça peut rapporter.</p><button class="btn" onclick="openFarms()">Voir les domaines à vendre</button></div>`;
