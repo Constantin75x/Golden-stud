@@ -478,8 +478,8 @@ details summary{cursor:pointer;color:var(--ink-2);margin:6px 0}
 .t2bg{position:fixed;inset:0;z-index:0}
 .t2bg .scene,.t2bg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .t2bg .cred{display:none}
-.t2bg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,17,12,.88) 0%,rgba(6,17,12,.55) 20%,rgba(6,17,12,0) 38%,rgba(6,17,12,0) 72%,rgba(6,17,12,.95) 100%)}
-.t2bg img{filter:saturate(1.05) contrast(1.05)}
+.t2bg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,17,12,.7) 0%,rgba(6,17,12,.3) 22%,rgba(6,17,12,0) 38%,rgba(6,17,12,0) 72%,rgba(6,17,12,.9) 100%)}
+.t2bg img{filter:saturate(1.08) contrast(1.06);object-position:42% 50% !important}
 .t2mid{position:relative;z-index:1;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:10px;padding:calc(9vh + env(safe-area-inset-top,0px)) 16px 20px}
 .t2med{position:relative;width:clamp(120px,34vw,170px);aspect-ratio:1;filter:drop-shadow(0 12px 28px rgba(0,0,0,.65))}
 .t2med svg{position:absolute;inset:0;width:100%;height:100%}
@@ -2048,7 +2048,7 @@ const VIDEOS={
  muybridge:{t:'The Horse in Motion (1878), animé',a:'Eadweard Muybridge',l:'Domaine public'},
  derby1896:{t:'The Derby, Epsom 1896',a:'Robert W. Paul',l:'Domaine public'},
 };
-const SCENE_PH={train:'u64',home:'u20',races:'u2',stable:'u82',sales:'s87',stud:'u73',money:'u111',jumps:'u113',setup:'u63',title:'u2'};
+const SCENE_PH={train:'u64',home:'u20',races:'u2',stable:'u82',sales:'s87',stud:'u73',money:'u111',jumps:'u113',setup:'u63',title:'u20'};
 function phImg(k,o){o=o||{};const m=PHOTOS[k];if(!m||!PH[k])return '';
   return `<img src="${PH[k]}" alt="${esc(m.t)}" loading="lazy" style="object-position:${o.pos||m.pos};${o.filter?'filter:'+o.filter+';':''}${o.zoom?'transform:scale('+o.zoom+');transform-origin:'+(o.origin||'50% 50%')+';':''}">`}
 function credit(k){const m=PHOTOS[k];return m?`<span class="cred">Photo ${esc(m.a)} · ${esc(m.l)}</span>`:''}
