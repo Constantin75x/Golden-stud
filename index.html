@@ -2263,9 +2263,8 @@ function renderTitle(){
       <h1 class="t2name">Casaque d'Or</h1>
     </div>
     <div class="t2act">
-      ${saved?`<button class="btn big" onclick="resume()">Continuer<small>${esc(saved.stable)}</small></button>`:''}
+      ${saved?`<button class="btn big" onclick="resume()">Continuer</button>`:''}
       <button class="btn big ${saved?'ghost':''}" onclick="U.screen='setup';go(render)">Nouvelle partie</button>
-      <button class="link" onclick="openTransfer(true)">Importer une partie</button>
     </div></div>`;
 }
 function resume(){S=load();U.screen='main';U.tab='home';if(S.rt===undefined)S.rt=true;migrateProgram();anchorOld();fixBreaking();fixAutumn();fixElevage();applyPleines();applyValeurs();save();applyReal();rtTick(true)}
