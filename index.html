@@ -716,13 +716,18 @@ const FEATS=[
  {n:'Prix Royal-Oak',t:'ParisLongchamp',disc:'P',d:3100,c:'G1',age:'3+',tot:300000,lvl:110,dt:Y=>nthDow(Y,9,0,-1)},
  {n:'Critérium de Saint-Cloud',t:'Saint-Cloud',disc:'P',d:2000,c:'G1',age:'2',tot:250000,lvl:102,dt:Y=>nthDow(Y,9,6,-1)},
  // obstacle (Auteuil)
- {n:'Prix Ferdinand Dufaure',t:'Auteuil',disc:'S',d:4400,c:'G1',age:'4',tot:350000,lvl:114,dt:Y=>addDays(nthDow(Y,4,0,3),-1)},
+ {n:'Prix Ferdinand Dufaure',t:'Auteuil',disc:'S',d:4400,c:'G1',age:'4',tot:350000,lvl:114,dt:Y=>nthDow(Y,4,0,3)},
  {n:'Grand Steeple-Chase de Paris',t:'Auteuil',disc:'S',d:5800,c:'G1',age:'5+',tot:1000000,lvl:124,dt:Y=>nthDow(Y,4,0,3),hold:'Sel Jem (2026)'},
- {n:'Prix Alain du Breil',t:'Auteuil',disc:'H',d:3900,c:'G1',age:'4',tot:350000,lvl:114,dt:Y=>addDays(nthDow(Y,5,0,3),-1)},
- {n:"Grande Course de Haies d'Auteuil",t:'Auteuil',disc:'H',d:5100,c:'G1',age:'5+',tot:800000,lvl:122,dt:Y=>nthDow(Y,5,0,3)},
- {n:'Prix Maurice Gillois',t:'Auteuil',disc:'S',d:4400,c:'G1',age:'4',tot:350000,lvl:114,dt:Y=>addDays(nthDow(Y,10,0,1),-1)},
- {n:'Prix La Haye Jousselin',t:'Auteuil',disc:'S',d:5500,c:'G1',age:'5+',tot:350000,lvl:120,dt:Y=>nthDow(Y,10,0,1)},
- {n:'Prix Renaud du Vivier',t:'Auteuil',disc:'H',d:3900,c:'G1',age:'4',tot:300000,lvl:112,dt:Y=>nthDow(Y,10,0,2)},
+ {n:'Prix Alain du Breil',t:'Auteuil',disc:'H',d:3900,c:'G1',age:'4',tot:350000,lvl:114,dt:Y=>nthDow(Y,4,0,3)},
+ {n:"Grande Course de Haies d'Auteuil",t:'Auteuil',disc:'H',d:5100,c:'G1',age:'5+',tot:800000,lvl:122,dt:Y=>addDays(nthDow(Y,4,0,3),-1)},
+ {n:'Prix Maurice Gillois',t:'Auteuil',disc:'S',d:4400,c:'G1',age:'4',tot:330000,lvl:114,dt:Y=>nthDow(Y,10,0,3)},
+ {n:'Prix La Haye Jousselin',t:'Auteuil',disc:'S',d:5500,c:'G1',age:'5+',tot:540000,lvl:120,dt:Y=>nthDow(Y,10,0,3)},
+ {n:'Prix Cambacérès',t:'Auteuil',disc:'H',d:3600,c:'G1',age:'3',tot:258000,lvl:108,dt:Y=>nthDow(Y,10,0,3)},
+ {n:"Grand Prix d'Automne",t:'Auteuil',disc:'H',d:4800,c:'G1',age:'5+',tot:350000,lvl:118,dt:Y=>addDays(nthDow(Y,10,0,3),-1)},
+ {n:'Prix Renaud du Vivier',t:'Auteuil',disc:'H',d:3900,c:'G1',age:'4',tot:260000,lvl:112,dt:Y=>nthDow(Y,10,0,3)},
+ {n:'Prix Fondeur',t:'Auteuil',disc:'S',d:4400,c:'G3',age:'5',tot:130000,lvl:103,dt:Y=>nthDow(Y,10,0,3)},
+ {n:'Prix Robert de Clermont-Tonnerre',t:'Auteuil',disc:'S',d:4400,c:'G3',age:'5+',tot:145000,lvl:104,dt:Y=>nthDow(Y,1,6,2)},
+ {n:"Prix d'Indy",t:'Auteuil',disc:'H',d:3600,c:'G3',age:'4',tot:125000,lvl:100,dt:Y=>nthDow(Y,2,0,1)},
 ];
 
 /* Calendrier des ventes Arqana (dates 2026 réelles, années suivantes calquées) */
@@ -2340,7 +2345,7 @@ function viewHome(){
     if(h.status==='training'&&!h.trainer)todo.push([`${disp(h)} n'a pas d'entraîneur.`,`openHorse(${h.id})`]);
     if(h.status==='haras'&&ageAt(h)>=1&&!h.name)todo.push([`Baptise ${disp(h)} avant son entrée à l'entraînement.`,`openHorse(${h.id})`]);
     if(h.status==='haras'&&(ageAt(h)>=2||(ageAt(h)===1&&sun.getUTCMonth()>=6))&&h.name)todo.push([`${h.name} peut partir à l'entraînement.`,`openHorse(${h.id})`]);
-    if(h.status==='training'&&h.target){const x=upcomingFeats(60).find(({f})=>f.n===h.target);if(x){const w=Math.round((x.d-now())/(7*DAY));todo.push([`Objectif de ${h.name} : ${h.target} dans ${w} semaine${w>1?'s':''}.`,`openHorse(${h.id})`])}}
+    if(h.status==='training'&&h.target){const x=goalFeats(h,true).find(({f})=>f.n===h.target);if(x){const w=Math.round((x.d-now())/(7*DAY));todo.push([`Objectif de ${h.name} : ${h.target} dans ${w} semaine${w>1?'s':''}.`,`openHorse(${h.id})`])}}
     if(h.status==='training'&&recentRuns(h)>=3)todo.push([`${h.name} a beaucoup couru : pense à le laisser souffler.`,`openHorse(${h.id})`]);
     if(h.status==='repos'&&!h.trainer)todo.push([`Choisis un entraîneur pour ${disp(h)}.`,`openHorse(${h.id})`]);
   if(h.status==='broodmare'&&inSeason()&&!h.preg&&!h.cover&&ageAt(h)<=20)todo.push([`${h.name} attend son étalon (saison de monte).`,`U.tab='stud';go(renderMain)`]);
@@ -2435,7 +2440,7 @@ function openHorse(id){
   ${h.status==='training'?`<div class="panel"><span class="lbl" style="color:var(--gold)">Entraînement</span>
     ${h.report?`<p class="quote">${esc(h.report)}</p>`:''}
     ${workPanel(h)}
-    <label class="f"><span>Objectif de saison</span><select onchange="setTarget(${h.id},this.value)"><option value="">Aucun objectif</option>${upcomingFeats(60).filter(({f})=>{const w=WORK[h.work||'poly'];return w.disc?(w.disc==='P'?f.disc==='P':w.disc==='C'?f.disc==='C'||f.disc==='S':f.disc===w.disc):(f.disc==='P')===(h.g.jump<.6||h.school<4)}).filter(({f})=>{const a=ageAt(h,f.dt(yearOf(new Date(f.dt(curY())))));return true}).slice(0,24).map(({f,d})=>`<option value="${esc(f.n)}" ${h.target===f.n?'selected':''}>${esc(f.n)} · ${fd(d,{day:'numeric',month:'short',year:'numeric'})}</option>`).join('')}</select></label>
+    <label class="f"><span>Objectif de saison</span><select onchange="setTarget(${h.id},this.value)"><option value="">Aucun objectif</option>${goalFeats(h).map(({f,d})=>`<option value="${esc(f.n)}" ${h.target===f.n?'selected':''}>${esc(f.n)}${(f.cty||'FR')!=='FR'?' ('+CTY[f.cty].n+')':''} · ${fd(d,{day:'numeric',month:'short',year:'numeric'})}</option>`).join('')}</select></label>
     ${h.target?`<p class="small">${targetAdvice(h)}</p>`:''}
     <label class="f"><span>Programme de la semaine</span><select id="plan" onchange="setPlan(${h.id},this.value)">${Object.entries(PLANS).map(([k,p])=>`<option value="${k}" ${(h.plan||'normal')===k?'selected':''}>${p.l}</option>`).join('')}</select></label>
     <p class="small muted">${PLANS[h.plan||'normal'].d}</p>
@@ -2456,8 +2461,14 @@ function setTrainer(id){const h=H(id),v=$('#trs').value;if(!v){alertMsg('Choisis
   if(h.broken===false&&h.status!=='training'){toBreaking(h,v);save();closeSheet(true);renderMain();alertMsg(`Il part d'abord 6 jours au débourrage, puis rejoindra ${T(v).n}.`);return}
   const was=h.trainer;h.trainer=v;h.status='training';if(was&&was!==v){h.fit=Math.max(40,h.fit-15);const nt=T(v);if(!nt.d.includes('O'))h.school=Math.min(h.school,h.school>=4?4:0)}
   news(`${disp(h)} rejoint l'écurie de ${T(v).n}.`);save();closeSheet();renderMain()}
+/* Objectifs : les grandes courses des 10 à 11 prochains mois que ce cheval peut courir (discipline, âge, sexe) */
+function goalFeats(h,all){const lim=now().getTime()+330*DAY;const w=WORK[h.work||'poly'];
+  return upcomingFeats(400).filter(({f,d})=>{if(+d>lim)return false;if(all)return true;
+    const okD=w.disc?(w.disc==='P'?f.disc==='P':w.disc==='C'?f.disc==='C'||f.disc==='S':f.disc===w.disc):(f.disc==='P')===(h.g.jump<.6||h.school<4);if(!okD)return false;
+    const a=new Date(d).getUTCFullYear()-h.born;const m=String(f.age||'').match(/(\d)(\+?)/);if(m&&(m[2]?a<+m[1]:a!==+m[1]))return false;
+    if(f.sex==='F'&&h.sex!=='F')return false;if(f.sex==='M'&&h.sex==='F')return false;return true})}
 function setTarget(id,v){H(id).target=v||null;save();const q=()=>sheet.querySelector('.sh-in');const st=q().scrollTop;openHorse(id);q().scrollTop=st}
-function targetAdvice(h){const x=upcomingFeats(60).find(({f})=>f.n===h.target);if(!x)return '';const w=Math.round((x.d-now())/(7*DAY));const t=T(h.trainer);const tn=t?t.n:'L\'entraîneur';
+function targetAdvice(h){const x=goalFeats(h,true).find(({f})=>f.n===h.target);if(!x)return '';const w=Math.round((x.d-now())/(7*DAY));const t=T(h.trainer);const tn=t?t.n:'L\'entraîneur';
   const a=ageAt(h,x.d);const r={...x.f,date:x.d.getTime()};const why=eligible(Object.assign({},h,{inj:0}),Object.assign(r,{c:x.f.c}));
   if(why&&why!=='Déjà engagé cette semaine')return `Attention : ${why.toLowerCase()} pour cette course.`;
   const lvl=h.cur*curve(a,h.g.prec)/curve(ageAt(h),h.g.prec);const gap=lvl-(x.f.lvl-3);
