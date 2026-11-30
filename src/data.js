@@ -186,8 +186,18 @@ const SALES=[
  {k:'goffsport',h:'Goffs',n:"Sportsman's Sale",t:'Kill',dt:Y=>addDays(dowOnOrAfter(Y,8,28,2),2),kinds:['Y'],sell:['Y']},
  {k:'goffnov',h:'Goffs',n:'November Foal & Breeding Stock Sale',t:'Kill',dt:Y=>dowOnOrAfter(Y,10,15,1),kinds:['F','F','J'],sell:['F','J']},
  {k:'goffdec',h:'Goffs',n:'December NH Sale',t:'Kill',dt:Y=>dowOnOrAfter(Y,11,1,2),kinds:['O','J'],sell:['O','J']},
+ // Grandes ventes internationales (dates habituelles)
+ {k:'tatire',h:'Tattersalls',n:'Cheltenham Festival Sale (sauteurs)',t:'Cheltenham',dt:Y=>addDays(nthDow(Y,2,5,3),-1),kinds:['O'],sell:['O']},
+ {k:'tatderby',h:'Tattersalls Ireland',n:'Derby Sale (stores)',t:'Fairyhouse',dt:Y=>nthDow(Y,5,2,-1),kinds:['O'],sell:['O']},
+ {k:'keejan',h:'Keeneland',n:'January Horses of All Ages Sale',t:'Lexington',dt:Y=>nthDow(Y,0,1,2),kinds:['J','T','P'],sell:['J','T','P']},
+ {k:'keesep',h:'Keeneland',n:'September Yearling Sale',t:'Lexington',dt:Y=>nthDow(Y,8,1,2),kinds:['YE','Y','Y'],sell:['Y']},
+ {k:'keenov',h:'Keeneland',n:'November Breeding Stock Sale',t:'Lexington',dt:Y=>nthDow(Y,10,1,1),kinds:['J','J','F','P'],sell:['J','F','P']},
+ {k:'fasigsar',h:'Fasig-Tipton',n:'Saratoga Select Yearling Sale',t:'Saratoga',dt:Y=>nthDow(Y,7,1,1),kinds:['YE'],sell:['Y']},
+ {k:'fasignov',h:'Fasig-Tipton',n:'The November Sale',t:'Lexington',dt:Y=>addDays(nthDow(Y,10,1,1),-1),kinds:['J','P'],sell:['J','P']},
+ {k:'mmgold',h:'Magic Millions',n:'Gold Coast Yearling Sale',t:'Gold Coast',dt:Y=>nthDow(Y,0,2,2),kinds:['YE','Y'],sell:['Y']},
+ {k:'inglis',h:'Inglis',n:'Easter Yearling Sale',t:'Sydney',dt:Y=>nthDow(Y,3,1,1),kinds:['YE'],sell:['Y']},
 ].map(s=>Object.assign({h:'Arqana'},s));
-const HOUSES={Arqana:{url:'https://www.arqana.com/catalogues_resultats.html',lab:'Deauville · Saint-Cloud · Auteuil'},Tattersalls:{url:'https://www.tattersalls.com',lab:'Newmarket'},Goffs:{url:'https://www.goffs.com',lab:'Kill · Irlande'}};
+const HOUSES={Arqana:{url:'https://www.arqana.com/catalogues_resultats.html',lab:'Deauville · Saint-Cloud · Auteuil'},Tattersalls:{url:'https://www.tattersalls.com',lab:'Newmarket'},'Tattersalls Ireland':{url:'https://www.tattersalls.ie',lab:'Fairyhouse'},Keeneland:{url:'https://www.keeneland.com/sales',lab:'Lexington (USA)'},'Fasig-Tipton':{url:'https://www.fasigtipton.com',lab:'Saratoga · Lexington (USA)'},'Magic Millions':{url:'https://magicmillions.com.au',lab:'Gold Coast (Australie)'},Inglis:{url:'https://inglis.com.au',lab:'Sydney (Australie)'},Goffs:{url:'https://www.goffs.com',lab:'Kill · Irlande'}};
 
 /* Noms fictifs pour les concurrents */
 const NA=['Roi','Prince','Sir','Baron','Lord','Étoile','Ciel','Vent','Reine','Belle','Lady','Miss','Comte','Duc','Petit','Grand'];

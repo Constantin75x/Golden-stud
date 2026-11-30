@@ -9,7 +9,7 @@ const realCards=()=>(typeof window!=='undefined'&&window.REALCARDS)||(typeof REA
 const isoDay=d=>{const x=new Date(d);return x.getUTCFullYear()+'-'+String(x.getUTCMonth()+1).padStart(2,'0')+'-'+String(x.getUTCDate()).padStart(2,'0')};
 const realToday=()=>{const n=new Date();return Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())};
 const tmMin=s=>{const m=String(s||'').match(/(\d+)\D(\d+)/);return m?+m[1]*60+ +m[2]:14*60};
-const titleName=s=>String(s||'').replace(/\.(?=\S)/g,'. ').toLowerCase().replace(/(^|[\s\-'’(.&])([a-zà-ÿ])/g,(m,a,b)=>a+b.toUpperCase()).replace(/\b(Aa|Ire|Gb|Fr|Usa|Ger|Jpn|Chi|Aus|Nz|Brz|Arg|Saf)\b/g,x=>x.toUpperCase()).replace(/ (De|Du|Des|La|Le|Les|D')(?= )/g,x=>x.toLowerCase()).replace(/ D'(?=[A-ZÀ-Ý])/g," d'").replace(/\(s\)/i,'').trim();
+const titleName=s=>String(s||'').replace(/\.(?=\S)/g,'. ').toLowerCase().replace(/(^|[\s\-(.&])([a-zà-ÿ])/g,(m,a,b)=>a+b.toUpperCase()).replace(/(^|[\s\-(])([A-Za-z])(['’])([a-zà-ÿ])/g,(m,a,b,c,d)=>a+b+c+d.toUpperCase()).replace(/\b(Aa|Ire|Gb|Fr|Usa|Ger|Jpn|Chi|Aus|Nz|Brz|Arg|Saf)\b/g,x=>x.toUpperCase()).replace(/ (De|Du|Des|La|Le|Les|D')(?= )/g,x=>x.toLowerCase()).replace(/ D'(?=[A-ZÀ-Ý])/g," d'").replace(/\(s\)/i,'').trim();
 function realClass(type,disc){const t=String(type).toUpperCase();
   if(/GROUPE III|GROUPE 3/.test(t))return 'G3';if(/GROUPE II\b|GROUPE 2/.test(t))return 'G2';if(/GROUPE I\b|GROUPE 1/.test(t))return 'G1';
   if(/LISTED|LISTE/.test(t))return 'L';if(/HANDICAP/.test(t))return 'HA';if(/RECLAMER|RÉCLAMER|CLAIMING/.test(t))return 'RE';

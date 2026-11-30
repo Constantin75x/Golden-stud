@@ -56,7 +56,7 @@ details.panel summary{cursor:pointer}
 .feat{color:var(--gold)}
 label.f{display:flex;flex-direction:column;gap:4px;min-width:0}
 label.f>span{font:700 .78rem var(--display);text-transform:uppercase;letter-spacing:.1em;color:var(--ink-2)}
-input[type=text],input[type=number],select{font:500 1rem var(--body);background:var(--field);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:11px 12px;width:100%;max-width:100%}
+input[type=text],input[type=number],input[type=search],input:not([type]),select{font:500 1rem var(--body);background:var(--field);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:11px 12px;width:100%;max-width:100%}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0}
 .kv dt{font:700 .76rem var(--display);text-transform:uppercase;letter-spacing:.1em;color:var(--ink-2);padding-top:3px}
 .kv dd{margin:0;min-width:0}
@@ -496,3 +496,4 @@ details summary{cursor:pointer;color:var(--ink-2);margin:6px 0}
  .t2mid{padding-top:calc(6vh + env(safe-area-inset-top,0px))}
 }
 .t2m img{object-position:78% 50% !important}
+.opts.scrollx{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}.opts.scrollx::-webkit-scrollbar{display:none}.opts.scrollx .opt{flex:none;white-space:nowrap}

@@ -250,7 +250,7 @@ const CLRK={MA:0,RE:0,HA:1,C2:1,C1:1,L:2,G3:3,G2:4,G1:6};
 const discLab={P:'Plat',H:'Haies',S:'Steeple-chase',C:'Cross-country'};
 function goingFor(m,surf){if(surf==='PSF')return ['PSF',-.4];const s=seasonOf(m);const w={w:[0,1,3,3,2,2],sp:[1,3,3,2,1,.5],su:[3,3,2,1,.3,.2],au:[1,2,3,2,1,1]}[s];const i=+wpick(Object.fromEntries(w.map((x,i)=>[i,x])));return GOING[i]}
 function genWeek(){if(typeof trimPoolUse==='function')trimPoolUse();S.races=RT_ON()?[]:buildProgram();S.progV=2;S.claims=[];genAds();if(RT_ON())refreshRealWeek()}
-function genAds(){
+function genAds(){S.ads=[];return; // plus d'annonces inventées : achat à l'amiable par offre sur de vrais chevaux (amiable.js)
   const out=[];const n=3+rint(3);const flat=Object.keys(SIRE).filter(k=>sireJ(k)<.55),nh=Object.keys(SIRE).filter(k=>sireJ(k)>=.6);
   for(let i=0;i<n;i++){const jump=Math.random()<.35;const sire=pick(jump?nh:flat);const age=jump?3+rint(5):2+rint(4);
     const g=makeGenes(sire,80+gauss()*6,jump?2400:1800*Math.exp(gauss()*.15),jump?.75:.22);

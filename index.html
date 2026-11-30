@@ -63,7 +63,7 @@ details.panel summary{cursor:pointer}
 .feat{color:var(--gold)}
 label.f{display:flex;flex-direction:column;gap:4px;min-width:0}
 label.f>span{font:700 .78rem var(--display);text-transform:uppercase;letter-spacing:.1em;color:var(--ink-2)}
-input[type=text],input[type=number],select{font:500 1rem var(--body);background:var(--field);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:11px 12px;width:100%;max-width:100%}
+input[type=text],input[type=number],input[type=search],input:not([type]),select{font:500 1rem var(--body);background:var(--field);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:11px 12px;width:100%;max-width:100%}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0}
 .kv dt{font:700 .76rem var(--display);text-transform:uppercase;letter-spacing:.1em;color:var(--ink-2);padding-top:3px}
 .kv dd{margin:0;min-width:0}
@@ -503,6 +503,7 @@ details summary{cursor:pointer;color:var(--ink-2);margin:6px 0}
  .t2mid{padding-top:calc(6vh + env(safe-area-inset-top,0px))}
 }
 .t2m img{object-position:78% 50% !important}
+.opts.scrollx{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}.opts.scrollx::-webkit-scrollbar{display:none}.opts.scrollx .opt{flex:none;white-space:nowrap}
 </style>
 </head><body>
 <div id="app"></div>
@@ -759,8 +760,18 @@ const SALES=[
  {k:'goffsport',h:'Goffs',n:"Sportsman's Sale",t:'Kill',dt:Y=>addDays(dowOnOrAfter(Y,8,28,2),2),kinds:['Y'],sell:['Y']},
  {k:'goffnov',h:'Goffs',n:'November Foal & Breeding Stock Sale',t:'Kill',dt:Y=>dowOnOrAfter(Y,10,15,1),kinds:['F','F','J'],sell:['F','J']},
  {k:'goffdec',h:'Goffs',n:'December NH Sale',t:'Kill',dt:Y=>dowOnOrAfter(Y,11,1,2),kinds:['O','J'],sell:['O','J']},
+ // Grandes ventes internationales (dates habituelles)
+ {k:'tatire',h:'Tattersalls',n:'Cheltenham Festival Sale (sauteurs)',t:'Cheltenham',dt:Y=>addDays(nthDow(Y,2,5,3),-1),kinds:['O'],sell:['O']},
+ {k:'tatderby',h:'Tattersalls Ireland',n:'Derby Sale (stores)',t:'Fairyhouse',dt:Y=>nthDow(Y,5,2,-1),kinds:['O'],sell:['O']},
+ {k:'keejan',h:'Keeneland',n:'January Horses of All Ages Sale',t:'Lexington',dt:Y=>nthDow(Y,0,1,2),kinds:['J','T','P'],sell:['J','T','P']},
+ {k:'keesep',h:'Keeneland',n:'September Yearling Sale',t:'Lexington',dt:Y=>nthDow(Y,8,1,2),kinds:['YE','Y','Y'],sell:['Y']},
+ {k:'keenov',h:'Keeneland',n:'November Breeding Stock Sale',t:'Lexington',dt:Y=>nthDow(Y,10,1,1),kinds:['J','J','F','P'],sell:['J','F','P']},
+ {k:'fasigsar',h:'Fasig-Tipton',n:'Saratoga Select Yearling Sale',t:'Saratoga',dt:Y=>nthDow(Y,7,1,1),kinds:['YE'],sell:['Y']},
+ {k:'fasignov',h:'Fasig-Tipton',n:'The November Sale',t:'Lexington',dt:Y=>addDays(nthDow(Y,10,1,1),-1),kinds:['J','P'],sell:['J','P']},
+ {k:'mmgold',h:'Magic Millions',n:'Gold Coast Yearling Sale',t:'Gold Coast',dt:Y=>nthDow(Y,0,2,2),kinds:['YE','Y'],sell:['Y']},
+ {k:'inglis',h:'Inglis',n:'Easter Yearling Sale',t:'Sydney',dt:Y=>nthDow(Y,3,1,1),kinds:['YE'],sell:['Y']},
 ].map(s=>Object.assign({h:'Arqana'},s));
-const HOUSES={Arqana:{url:'https://www.arqana.com/catalogues_resultats.html',lab:'Deauville · Saint-Cloud · Auteuil'},Tattersalls:{url:'https://www.tattersalls.com',lab:'Newmarket'},Goffs:{url:'https://www.goffs.com',lab:'Kill · Irlande'}};
+const HOUSES={Arqana:{url:'https://www.arqana.com/catalogues_resultats.html',lab:'Deauville · Saint-Cloud · Auteuil'},Tattersalls:{url:'https://www.tattersalls.com',lab:'Newmarket'},'Tattersalls Ireland':{url:'https://www.tattersalls.ie',lab:'Fairyhouse'},Keeneland:{url:'https://www.keeneland.com/sales',lab:'Lexington (USA)'},'Fasig-Tipton':{url:'https://www.fasigtipton.com',lab:'Saratoga · Lexington (USA)'},'Magic Millions':{url:'https://magicmillions.com.au',lab:'Gold Coast (Australie)'},Inglis:{url:'https://inglis.com.au',lab:'Sydney (Australie)'},Goffs:{url:'https://www.goffs.com',lab:'Kill · Irlande'}};
 
 /* Noms fictifs pour les concurrents */
 const NA=['Roi','Prince','Sir','Baron','Lord','Étoile','Ciel','Vent','Reine','Belle','Lady','Miss','Comte','Duc','Petit','Grand'];
@@ -1029,7 +1040,7 @@ const CLRK={MA:0,RE:0,HA:1,C2:1,C1:1,L:2,G3:3,G2:4,G1:6};
 const discLab={P:'Plat',H:'Haies',S:'Steeple-chase',C:'Cross-country'};
 function goingFor(m,surf){if(surf==='PSF')return ['PSF',-.4];const s=seasonOf(m);const w={w:[0,1,3,3,2,2],sp:[1,3,3,2,1,.5],su:[3,3,2,1,.3,.2],au:[1,2,3,2,1,1]}[s];const i=+wpick(Object.fromEntries(w.map((x,i)=>[i,x])));return GOING[i]}
 function genWeek(){if(typeof trimPoolUse==='function')trimPoolUse();S.races=RT_ON()?[]:buildProgram();S.progV=2;S.claims=[];genAds();if(RT_ON())refreshRealWeek()}
-function genAds(){
+function genAds(){S.ads=[];return; // plus d'annonces inventées : achat à l'amiable par offre sur de vrais chevaux (amiable.js)
   const out=[];const n=3+rint(3);const flat=Object.keys(SIRE).filter(k=>sireJ(k)<.55),nh=Object.keys(SIRE).filter(k=>sireJ(k)>=.6);
   for(let i=0;i<n;i++){const jump=Math.random()<.35;const sire=pick(jump?nh:flat);const age=jump?3+rint(5):2+rint(4);
     const g=makeGenes(sire,80+gauss()*6,jump?2400:1800*Math.exp(gauss()*.15),jump?.75:.22);
@@ -1755,7 +1766,7 @@ const realCards=()=>(typeof window!=='undefined'&&window.REALCARDS)||(typeof REA
 const isoDay=d=>{const x=new Date(d);return x.getUTCFullYear()+'-'+String(x.getUTCMonth()+1).padStart(2,'0')+'-'+String(x.getUTCDate()).padStart(2,'0')};
 const realToday=()=>{const n=new Date();return Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())};
 const tmMin=s=>{const m=String(s||'').match(/(\d+)\D(\d+)/);return m?+m[1]*60+ +m[2]:14*60};
-const titleName=s=>String(s||'').replace(/\.(?=\S)/g,'. ').toLowerCase().replace(/(^|[\s\-'’(.&])([a-zà-ÿ])/g,(m,a,b)=>a+b.toUpperCase()).replace(/\b(Aa|Ire|Gb|Fr|Usa|Ger|Jpn|Chi|Aus|Nz|Brz|Arg|Saf)\b/g,x=>x.toUpperCase()).replace(/ (De|Du|Des|La|Le|Les|D')(?= )/g,x=>x.toLowerCase()).replace(/ D'(?=[A-ZÀ-Ý])/g," d'").replace(/\(s\)/i,'').trim();
+const titleName=s=>String(s||'').replace(/\.(?=\S)/g,'. ').toLowerCase().replace(/(^|[\s\-(.&])([a-zà-ÿ])/g,(m,a,b)=>a+b.toUpperCase()).replace(/(^|[\s\-(])([A-Za-z])(['’])([a-zà-ÿ])/g,(m,a,b,c,d)=>a+b+c+d.toUpperCase()).replace(/\b(Aa|Ire|Gb|Fr|Usa|Ger|Jpn|Chi|Aus|Nz|Brz|Arg|Saf)\b/g,x=>x.toUpperCase()).replace(/ (De|Du|Des|La|Le|Les|D')(?= )/g,x=>x.toLowerCase()).replace(/ D'(?=[A-ZÀ-Ý])/g," d'").replace(/\(s\)/i,'').trim();
 function realClass(type,disc){const t=String(type).toUpperCase();
   if(/GROUPE III|GROUPE 3/.test(t))return 'G3';if(/GROUPE II\b|GROUPE 2/.test(t))return 'G2';if(/GROUPE I\b|GROUPE 1/.test(t))return 'G1';
   if(/LISTED|LISTE/.test(t))return 'L';if(/HANDICAP/.test(t))return 'HA';if(/RECLAMER|RÉCLAMER|CLAIMING/.test(t))return 'RE';
@@ -2431,7 +2442,7 @@ function openHorse(id){
   const perfs=h.perfs.length?`<div class="tbl"><table><tr><th>Date</th><th>Course</th><th>Pl.</th></tr>${h.perfs.slice(0,15).map(p=>`<tr><td class="r">${fd(p.d,{day:'numeric',month:'short',year:'2-digit'})}</td><td>${esc(p.n)}<br><small class="muted">${p.t} · ${discLab[p.disc]} ${p.dist} m · ${p.going}${p.jk?' · '+esc(p.jk):''}</small></td><td class="n ${p.pos===1?'pos':''}">${p.pos==='T'?'T':p.pos+'/'+p.of}</td></tr>${p.com&&p===h.perfs[0]?`<tr><td></td><td colspan="2" class="small quote">${esc(p.com)}</td></tr>`:''}`).join('')}</table></div>`:`<p class="muted">${h.simulated?'Historique simulé avant achat : '+h.runs+' courses, '+h.wins+' victoires.':'Inédit.'}</p>`;
   openSheet(`<div class="portrait">${horsePhoto(Object.assign(horseLook(h),{foal:ageAt(h)<=1,rug:h.status==='training'?S.silk:null}),{w:340,seed:h.id})}<div class="pt-name">${silkSVG(S.silk,34)}<div><h2>${esc(disp(h))}</h2><p>${ageTxt(h)} · ${sexTxt(h)} ${coatTxt(h)} · ${STATUS[h.status]||''}</p></div></div></div>
   <div class="actbar">${h.status!=='stallion'?`<button class="btn" onclick="document.getElementById('sellblk').scrollIntoView({behavior:'smooth'})">Vendre</button>`:''}${breedBtn(h)}${h.status==='training'?`<button class="btn ghost" onclick="closeSheet(true);U.tab='races';U.rfilter='me';go(renderMain)">Engager</button>`:''}</div>
-  <div class="panel"><dl class="kv"><dt>Père</dt><dd>${esc(h.sire)}</dd><dt>Mère</dt><dd>${esc(h.dam)}</dd><dt>Robe</dt><dd>${coatTxt(h)}${marksTxt(h)}${coatDNA(h)}</dd><dt>Origine</dt><dd>${esc(h.origin)}${h.price?' · '+eur(h.price):''}</dd>${h.homebred?'<dt>Éleveur</dt><dd>Toi (primes à l\'éleveur)</dd>':''}${h.preg?`<dt>Pleine de</dt><dd>${esc(h.preg.sire)} · naissance vers le ${fd(h.preg.due)}</dd>`:''}</dl></div>
+  <div class="panel"><dl class="kv"><dt>Père</dt><dd>${h.sire?esc(h.sire):'<span class="muted">voir sa fiche France Galop</span>'}</dd><dt>Mère</dt><dd>${h.dam?esc(h.dam):'<span class="muted">voir sa fiche France Galop</span>'}</dd><dt>Robe</dt><dd>${coatTxt(h)}${marksTxt(h)}${coatDNA(h)}</dd><dt>Origine</dt><dd>${esc(h.origin)}${h.price?' · '+eur(h.price):''}</dd>${h.homebred?'<dt>Éleveur</dt><dd>Toi (primes à l\'éleveur)</dd>':''}${h.preg?`<dt>Pleine de</dt><dd>${esc(h.preg.sire)} · naissance vers le ${fd(h.preg.due)}</dd>`:''}</dl></div>
   <div class="stats"><div class="stat"><span>Valeur plat</span><b>${kg(h.OR)}</b></div><div class="stat"><span>Valeur obstacle</span><b>${kg(h.ORj)}</b></div><div class="stat"><span>Forme</span><b>${Math.round(h.fit)}</b><div class="gauge"><i class="${h.fit<50?'low':''}" style="width:${h.fit}%"></i></div></div>
   <div class="stat"><span>Courses · victoires</span><b>${h.runs} · ${h.wins}</b></div><div class="stat"><span>Gains</span><b>${keur(h.earn)}</b></div><div class="stat"><span>Valeur estimée</span><b>${keur(mkt(h))}</b></div></div>${h.anchor?`<p class="small muted buyv">Acheté ${eur(h.anchor.v)} · ${buyVerdict(h)}</p>`:''}
   ${pref.length?`<div class="panel"><span class="lbl">Ce que l'on sait de lui</span><dl class="kv">${pref.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></div>`:''}
@@ -2518,8 +2529,8 @@ function viewRaces(){
 }
 function realRunners(r){const R=r.run||[];if(!R.length)return `<div class="panel"><span class="lbl">Partants</span><p class="small muted">Les partants ne sont pas encore publiés : ils arrivent la veille de la course.</p></div>`;
   const nr=r.arr&&r.arr.length?r.arr:null;
-  return `<div class="panel"><span class="lbl">Partants officiels · ${R.length}</span>${R.map(x=>`<p class="rowp"><span>${x[0]}. <b>${esc(titleName(x[1]))}</b><small class="muted"> · ${esc(titleName(x[2]))} · entr. ${esc(titleName(String(x[3]).replace(/\s*\(S\)/,'')))}</small></span><b>${x[4]?esc(String(x[4]).replace(/\.5\b/,',5'))+' kg':''}</b></p>`).join('')}
-  ${nr?`<p class="small"><b>Arrivée officielle :</b> ${nr.slice(0,5).map(a=>typeof a==='number'?a:esc(titleName(a))).join(' - ')}</p>`:`<p class="small muted">Programme officiel (source : ${esc(r.src||'Equidia')}). Pas de cotes : le jeu n'invente rien.</p>`}</div>`}
+  return `<div class="panel"><span class="lbl">Partants officiels · ${R.length}</span>${R.map(x=>`<p class="rowp" onclick="openAmiable('${esc(String(x[1]).replace(/'/g,"\\'"))}')" style="cursor:pointer"><span>${x[0]}. <b>${esc(titleName(x[1]))}</b><small class="muted"> · ${esc(titleName(x[2]))} · entr. ${esc(titleName(String(x[3]).replace(/\s*\(S\)/,'')))}</small></span><b>${x[4]?esc(String(x[4]).replace(/\.5\b/,',5'))+' kg':''}</b></p>`).join('')}
+  ${nr?`<p class="small"><b>Arrivée officielle :</b> ${nr.slice(0,5).map(a=>typeof a==='number'?a:esc(titleName(a))).join(' - ')}</p>`:`<p class="small muted">Programme officiel (source : ${esc(r.src||'Equidia')}). Pas de cotes : le jeu n'invente rien. Touche un partant pour faire une offre à son propriétaire.</p>`}</div>`}
 function condTxt(r){if(r.real&&r.type)return esc(titleName(r.type).replace(/^Groupe I+\b/i,m=>m.toUpperCase().replace('GROUPE','Groupe')))+(r.cond?' · '+esc(r.cond):'');const a={'2':'2 ans','3':'3 ans','4':'4 ans','2+':'2 ans et +','3+':'3 ans et +','4+':'4 ans et +','5+':'5 ans et +'}[r.age];
   return a+(r.sex==='M'?' · mâles':r.sex==='F'?' · femelles':'')+(r.band?` · valeur ${kg(r.band[0])} à ${kg(r.band[1])}`:'')+(r.c==='MA'?(isJ(r)?' · non gagnants en obstacle':' · non gagnants'):'')+(r.claim?` · à réclamer ${keur(r.claim)}`:'')}
 function openRace(rid){setTimeout(()=>progUpd(rid),0);
@@ -2588,15 +2599,18 @@ function viewSales(){
   if(U.sale)return viewCatalogue(U.sale);
   const list=salesAround();
   const hf=U.house||'all';
-  return `${tag('Arqana · Tattersalls · Goffs')}<h2>Calendrier des ventes</h2>
-  <div class="opts filter">${[['all','Toutes'],['Arqana','Arqana'],['Tattersalls','Tattersalls'],['Goffs','Goffs']].map(([k,n])=>`<button class="opt" aria-pressed="${hf===k}" onclick="U.house='${k}';renderMain()">${n}</button>`).join('')}</div>
-  ${Object.keys(HOUSES).filter(k=>hf==='all'||hf===k).map(k=>`<a class="arqlink" href="${HOUSES[k].url}" target="_blank" rel="noopener"><b>${k.toUpperCase()}</b><span>${HOUSES[k].lab} · catalogues et résultats sur le site officiel</span><i>›</i></a>`).join('')}
+  const sm=U.salemode||'auction';
+  const modes=`<div class="opts filter">${[['auction','Ventes aux enchères'],['amiable',"À l'amiable"]].map(([k,n])=>`<button class="opt" aria-pressed="${sm===k}" onclick="U.salemode='${k}';renderMain()">${n}</button>`).join('')}</div>`;
+  if(sm==='amiable')return `${tag('Ventes')}<h2>Achat à l'amiable</h2>${modes}${viewAmiable()}`;
+  return `${tag('Ventes')}<h2>Calendrier des ventes</h2>${modes}
+  <div class="opts filter scrollx">${[['all','Toutes'],...Object.keys(HOUSES).map(k=>[k,k])].map(([k,n])=>`<button class="opt" aria-pressed="${hf===k}" onclick="U.house='${k}';renderMain()">${n}</button>`).join('')}</div>
+  ${Object.keys(HOUSES).filter(k=>hf===k).map(k=>`<a class="arqlink" href="${HOUSES[k].url}" target="_blank" rel="noopener"><b>${k.toUpperCase()}</b><span>${HOUSES[k].lab} · catalogues et résultats sur le site officiel</span><i>›</i></a>`).join('')}
   <div class="panel"><span class="lbl" style="color:var(--gold)">Comment acheter</span>
   <p>Ventes réelles (Autumn Sale et Vente d'Élevage 2026) : ajoute les lots qui te plaisent à <b>ta liste</b>. Quand tu en achètes un, ouvre la vente et utilise <b>« Déclarer un achat »</b> : numéro du lot et prix d'adjudication. Tu paies ce prix <b>+ 1 000 €</b>. Tu peux aussi toujours me le dire dans la conversation.</p>
-  <p class="muted">Ventes simulées (Arqana à partir de 2027, Tattersalls et Goffs) : la semaine de la vente, tu achètes directement au prix d'adjudication simulé + 1 000 €. Tu achètes pour de vrai chez Tattersalls ou Goffs ? Dis-le-moi dans la conversation et je l'ajoute.</p>
+  <p class="muted">Ventes simulées (Arqana à partir de 2027 et les ventes étrangères : Tattersalls, Goffs, Keeneland, Fasig-Tipton, Magic Millions, Inglis) : la semaine de la vente, tu achètes directement au prix d'adjudication simulé + 1 000 €. Tu achètes pour de vrai chez Tattersalls ou Goffs ? Dis-le-moi dans la conversation et je l'ajoute.</p>
   <p class="small muted">Achats notés par Claude dans cette version du jeu : ${REAL.docs.length}.</p></div>
   ${list.filter(x=>hf==='all'||x.s.h===hf).map(x=>{const live=thisWeekSale(x.key);const n=Math.round((x.d-now())/(7*DAY));const w=(S.wish||[]).filter(k=>k.startsWith(x.key+'#')).length;return `<button class="card salecard ${live?'live':''}" onclick="U.sale='${x.key}';go(renderMain)"><div><span class="lbl">${live?'En cours cette semaine':n<=0?'Cette semaine':'Dans '+n+' semaine'+(n>1?'s':'')}</span><b>${x.s.n} ${x.y}</b><span class="muted"><span class="house h-${x.s.h.toLowerCase()}">${x.s.h}</span> ${fdl(x.d)} · ${x.s.t}${isReal(x.key)?' · catalogue réel':' · catalogue simulé'}${w?` · ${w} dans ta liste`:''}</span></div><span class="go">›</span></button>`}).join('')}
-  ${(S.ads||[]).length?`<span class="lbl">Annonces · à vendre à l'amiable cette semaine</span><div class="grid">${S.ads.map((ad,i)=>`<button class="card hcard" onclick="openAd(${i})"><div class="hc-top"><div class="pt">${horsePhoto(Object.assign(horseLook(ad.h),{}),{w:120,seed:i+S.week})}</div><div><b>${esc(ad.h.name)}</b><span class="muted">${ageAt(ad.h)} ans · ${ad.h.sex==='F'?'femelle':ad.h.sex==='H'?'hongre':'mâle'} · par ${esc(ad.h.sire)}</span><span class="muted small">${ad.h.ORj?'Obstacle · valeur '+kg(ad.h.ORj):ad.h.OR?'Plat · valeur '+kg(ad.h.OR):'Inédit'}</span></div></div><div class="hc-bot"><div class="mini"><span>Prix</span><b>${keur(ad.price)}</b></div></div></button>`).join('')}</div>`:''}
+
   ${S.horses.filter(h=>h.forSale).length?`<div class="panel"><span class="lbl">Tes chevaux inscrits</span>${S.horses.filter(h=>h.forSale).map(h=>`<p>${esc(disp(h))} · ${saleInfo(h.forSale.key).s.n}</p>`).join('')}</div>`:''}`;
 }
 function openAd(i){const ad=S.ads[i];if(!ad)return;const h=ad.h;
@@ -3278,6 +3292,74 @@ function viewTraining(){const L=S.horses.filter(h=>h.status==='training'||h.stat
      <div class="wskills">${[['Vitesse',s.V],['Tenue',s.T],...(jumpTr||s.H>0?[['Haies',s.H],['Steeple',s.S],['Cross',s.C]]:[])].map(([n,v])=>`<div class="wsk"><div class="wsk-l">${n}</div><div class="wsk-t"><div class="wsk-f" style="width:${pct(v)}%"></div></div><div class="wsk-v">${pct(v)} %</div></div>`).join('')}</div>
      ${h.trial&&h.trialT?`<p class="quote small">${esc(h.trial)}<br><span class="muted">Galop du ${new Date(h.trialT).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}</span></p>`:''}
      ${w?`<p class="small muted">Prochain galop d'essai ${RT_ON()?'dans '+Math.ceil(w/864e5)+' j':'la semaine prochaine'}.</p>`:`<button class="btn ghost" ${h.inj?'disabled':''} onclick="trainTrial(${h.id})">Galop d'essai</button>`}</div>`}).join('')}
+
+/* ===================== ACHAT À L'AMIABLE : faire une offre sur un vrai cheval =====================
+   Plus d'annonces inventées. Le joueur repère un vrai cheval (vu au départ d'une vraie course, ou crack connu),
+   le jeu lui donne une valeur estimée, le joueur fait une offre et le propriétaire accepte, refuse ou fait une contre-offre. */
+const AM_POOL=()=>(typeof window!=='undefined'&&window.REALPOOL)||(typeof REALPOOL!=='undefined'?REALPOOL:[]);
+const amKey=n=>String(n||'').toUpperCase().replace(/\s*\([A-Z]{2,3}\)\s*$/,'').replace(/[^A-Z0-9À-Ý]/g,'');
+const amHash=s=>{let h=7;for(const c of String(s))h=(h*31+c.charCodeAt(0))%100003;return h};
+/* Tout ce que le jeu sait vraiment d'un cheval : niveau, âge, discipline, sexe, dernière course, entraîneur */
+function amInfo(name){const k=amKey(name);if(!k)return null;
+  const crk=(typeof CRACKS!=='undefined'?CRACKS:[]).find(c=>amKey(c.n)===k);
+  const intl=typeof INTL_V!=='undefined'?INTL_V[k]:null;
+  const p=AM_POOL().find(x=>amKey(x[0])===k);
+  let last=null;const C=realCards();Object.keys(C).sort().forEach(d=>(C[d]||[]).forEach(cd=>(cd.run||[]).forEach(x=>{if(amKey(x[1])===k)last={d,cd,x}})));
+  if(!crk&&!p&&!last&&!intl)return null;
+  const disc=crk?(crk.d||'P'):p?p[1]:last?(last.cd.disc==='C'?'S':last.cd.disc):'P';
+  const lvl=crk?crk.v:intl?intl:p?p[2]:realLvl(realClass(last.cd.type,last.cd.disc),last.cd.disc,last.cd.tot||20000,last.cd.type);
+  const sa=last&&last.x[5]?String(last.x[5]):'';const ageL=+(sa.match(/\d+/)||[])[0]||null;
+  const born=crk&&crk.born?crk.born:ageL&&last?+last.d.slice(0,4)-ageL:p&&p[3]&&!(p[3]===curY()-5&&!ageL)?p[3]:null;
+  const sx=crk&&crk.sex?crk.sex:/^F/i.test(sa)?'F':/^H/i.test(sa)?'H':/^M/i.test(sa)?'M':p&&p[4]?p[4]:'';
+  return {name:crk?crk.n:last?titleName(last.x[1]):p?p[0]:titleName(name),disc,lvl,born,sex:sx,note:crk?crk.note:'',
+    trainer:crk?crk.t:last?titleName(String(last.x[3]).replace(/\s*\(S\)/,'')):'',last:last?{d:last.d,t:last.cd.t,n:last.cd.n}:null,crack:!!crk||!!intl}}
+/* Valeur estimée sur le marché, d'après le niveau, l'âge, la discipline et le sexe */
+function amValue(I){const J_=I.disc!=='P';const a=I.born?curY()-I.born:J_?6:4;
+  let v=J_?6000*Math.exp((I.lvl-66)/10):4000*Math.exp((I.lvl-60)/9.5);
+  if(J_)v*=a<=5?1.1:a<=8?1:a<=10?.65:.35;else v*=a<=3?1.15:a===4?1:a===5?.8:Math.max(.25,.6*Math.pow(.85,a-6));
+  if(!J_&&I.sex==='F')v*=1.15;if(!J_&&I.sex==='H')v*=.85;return nice(Math.max(3000,v))}
+/* Ce que le propriétaire attend vraiment (inconnu du joueur) : un multiple de la valeur */
+function amAsk(I){let a=1+amHash(amKey(I.name))%40/100;if(I.crack)a+=.5;else if(I.lvl>=(I.disc==='P'?105:110))a+=.3;return a}
+const amOffers=()=>S.amiable||(S.amiable={});
+function viewAmiable(){const q=U.amq||'';const res=q.length>=2?amSearch(q):[];const O=amOffers();
+  const mine=Object.entries(O).filter(([k,o])=>o.status==='counter'||o.status==='refused'&&Date.now()-o.t<7*864e5).slice(-6);
+  return `<div class="panel"><p class="small">Tu as repéré un cheval ? Cherche-le par son nom : tous les vrais chevaux vus au départ des courses sont là. Le jeu te donne sa valeur estimée, tu fais ton offre et son propriétaire accepte, refuse ou te fait une contre-offre.</p>
+  <label class="f"><span>Nom du cheval</span><input id="amq" type="search" placeholder="Nom du cheval" value="${esc(q)}" oninput="U.amq=this.value;clearTimeout(window.__amt);window.__amt=setTimeout(()=>{renderMain();const e=document.getElementById('amq');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length)}},250)" autocomplete="off"></label>
+  ${q.length>=2?(res.length?`<div class="tight">${res.map(n=>`<button class="race" onclick="openAmiable('${esc(n.replace(/'/g,"\\'"))}')"><div class="nm">${esc(n)}</div><div class="meta">${(()=>{const I=amInfo(n);return I?`${discLab[I.disc]||'Plat'}${I.born?' · '+(curY()-I.born)+' ans':''}${I.trainer?' · entr. '+esc(I.trainer):''}`:''})()}</div><div class="pz">›</div></button>`).join('')}</div>`:'<p class="small muted">Aucun cheval de ce nom dans les courses suivies par le jeu.</p>'):''}
+  ${mine.length?`<span class="lbl">Tes offres en cours</span>${mine.map(([k,o])=>`<button class="race" onclick="openAmiable('${esc(o.name.replace(/'/g,"\\'"))}')"><div class="nm">${esc(o.name)}</div><div class="meta">${o.status==='counter'?'Contre-offre à '+eur(o.counter):'Offre de '+eur(o.offer)+' refusée'}</div><div class="pz">›</div></button>`).join('')}`:''}</div>`}
+function amSearch(q){const k=amKey(q);const out=new Map();const add=n=>{const kk=amKey(n);if(kk.includes(k)&&!out.has(kk))out.set(kk,titleName(n))};
+  (typeof CRACKS!=='undefined'?CRACKS:[]).forEach(c=>add(c.n));AM_POOL().forEach(x=>add(x[0]));
+  const C=realCards();Object.values(C).forEach(L=>L.forEach(cd=>(cd.run||[]).forEach(x=>add(String(x[1]).replace(/\s*\([A-Z]{2,3}\)\s*$/,'')))));
+  const mine=new Set(S.horses.map(h=>amKey(h.name)));return [...out.entries()].filter(([kk])=>!mine.has(kk)).sort((a,b)=>(a[0].startsWith(k)?0:1)-(b[0].startsWith(k)?0:1)||a[1].localeCompare(b[1])).slice(0,12).map(x=>x[1])}
+function openAmiable(name){const I=amInfo(name);if(!I)return alertMsg('Le jeu ne connaît pas encore ce cheval : il apparaîtra dès qu\'il sera au départ d\'une course suivie.');
+  const v=amValue(I);const o=amOffers()[amKey(I.name)];const wait=o&&o.status==='refused'&&Date.now()-o.t<864e5;
+  openSheet(`${tag('Achat à l\'amiable')}<h2>${esc(I.name)}</h2>
+  <div class="kpis"><div><span>Discipline</span><b>${discLab[I.disc]||'Plat'}</b></div><div><span>Âge</span><b>${I.born?(curY()-I.born)+' ans':'non publié'}</b></div><div><span>Valeur estimée</span><b>${eur(v)}</b></div></div>
+  <div class="panel"><dl class="kv">${I.note?`<dt>Palmarès</dt><dd>${esc(I.note)}</dd>`:''}${I.trainer?`<dt>Entraîneur</dt><dd>${esc(I.trainer)}</dd>`:''}${I.last?`<dt>Dernière course</dt><dd>${esc(titleName(I.last.n))} · ${esc(I.last.t)} · ${fd(Date.parse(I.last.d),{day:'numeric',month:'short'})}</dd>`:''}<dt>Niveau estimé</dt><dd>${levelLabel(I.lvl)}</dd><dt>Sexe</dt><dd>${I.sex==='F'?'femelle':I.sex==='H'?'hongre':I.sex==='M'?'mâle':'non publié'}</dd></dl>
+  <p class="small muted">Valeur estimée par le jeu d'après son niveau en course, son âge et sa discipline. Son propriétaire peut en demander plus, surtout pour un très bon cheval.</p></div>
+  ${o&&o.status==='counter'?`<div class="panel"><span class="lbl" style="color:var(--gold)">Contre-offre du propriétaire</span><p>Il accepte de vendre pour <b>${eur(o.counter)}</b>.</p><button class="btn" onclick="amBuy('${esc(I.name.replace(/'/g,"\\'"))}',${o.counter})" ${S.cash<o.counter?'disabled':''}>Accepter · ${eur(o.counter)}</button></div>`:''}
+  ${wait?`<p class="warnbox">Le propriétaire a refusé ton offre de ${eur(o.offer)}. Tu pourras en refaire une demain.</p>`:
+  `<div class="panel"><label class="f"><span>Ton offre (en euros)</span><input id="amoff" inputmode="numeric" placeholder="ex. 25 000" value="${o&&o.offer?o.offer:''}"></label><button class="btn" onclick="amOffer('${esc(I.name.replace(/'/g,"\\'"))}',parseEur(document.getElementById('amoff').value))">Envoyer l'offre</button><p class="small muted">Une offre par jour et par cheval.</p></div>`}`)}
+function amOffer(name,p){const I=amInfo(name);{const o=I&&amOffers()[amKey(I.name)];if(o&&o.status==='refused'&&Date.now()-o.t<864e5)return alertMsg('Le propriétaire a déjà refusé une offre aujourd\'hui. Réessaie demain.')}if(!I||!p||p<1000)return alertMsg('Entre un montant.');if(p>S.cash)return alertMsg('Tu n\'as pas assez d\'argent pour cette offre.');
+  const v=amValue(I);const thr=amAsk(I)*(1+(amHash(amKey(I.name)+new Date().toDateString())%11-5)/100);const r=p/v;const k=amKey(I.name);const O=amOffers();
+  if(r>=thr){O[k]={name:I.name,offer:p,counter:p,status:'counter',t:Date.now()};save();return amBuy(I.name,p,true)}
+  if(r>=thr*.85){O[k]={name:I.name,offer:p,counter:nice(v*thr),status:'counter',t:Date.now()};save();news(`${I.name} : son propriétaire refuse ${eur(p)} mais propose ${eur(O[k].counter)}.`,'sale');return openAmiable(I.name)}
+  O[k]={name:I.name,offer:p,status:'refused',t:Date.now()};save();news(`${I.name} : offre de ${eur(p)} refusée par son propriétaire.`,'sale');openAmiable(I.name)}
+/* Achat : on demande ce que la liste ne publie pas (sexe, année de naissance) pour ne rien inventer */
+function amBuy(name,p,accepted){const I=amInfo(name);if(!I)return;
+  openSheet(`${tag(accepted?'Offre acceptée':'Achat')}<h2>${esc(I.name)} · ${eur(p)}</h2>${accepted?`<p class="pos">Le propriétaire accepte ton offre !</p>`:''}
+  <p class="small">Vérifie ces informations sur sa fiche France Galop : le jeu s'en sert pour tout le reste.</p>
+  <label class="f"><span>Sexe</span><select id="amsx">${[['M','Mâle'],['F','Femelle'],['H','Hongre']].map(([k,n])=>`<option value="${k}" ${I.sex===k?'selected':''}>${n}</option>`).join('')}</select></label>
+  <label class="f"><span>Année de naissance</span><input id="amby" inputmode="numeric" value="${I.born||''}" placeholder="ex. 2021"></label>
+  <button class="btn" onclick="amConfirm('${esc(I.name.replace(/'/g,"\\'"))}',${p},document.getElementById('amsx').value,parseInt(document.getElementById('amby').value,10))">Confirmer l'achat · ${eur(p)}</button>`)}
+function amConfirm(name,p,sx,born){const I=amInfo(name);if(!I)return;const y=curY();if(!born||born<y-15||born>y-2)return alertMsg('Indique son année de naissance (il doit avoir au moins 2 ans).');
+  if(S.cash<p)return alertMsg('Pas assez d\'argent.');
+  const J_=I.disc!=='P';const sire=Object.keys(SIRE).find(s=>J_?sireJ(s)>=.6:sireJ(s)<.4)||Object.keys(SIRE)[0];
+  const g=makeGenes(sire,80,J_?2400:2000,J_?.75:.2);g.pot=Math.max(I.lvl+rand(0,3),I.lvl+1);if(J_)g.jump=Math.max(g.jump,.75);
+  const h=newHorse({name:I.name,sex:sx,born,sire:'',dam:'',g,origin:`Achat à l'amiable${I.trainer?' · ex-'+I.trainer:''}`,status:'repos',price:p,broken:true});
+  h.cur=I.lvl;if(J_){h.ORj=Math.round(I.lvl);h.school=6}else h.OR=Math.round(I.lvl);h.histUnknown=!I.note;if(I.note)h.realNote=I.note;h.pedUnknown=true;
+  ensureTraits(h);S.horses.push(h);addLog(`Achat à l'amiable · ${I.name}`,-p,'achats');delete amOffers()[amKey(I.name)];
+  news(`Tu as acheté ${I.name} à l'amiable pour ${eur(p)}. Choisis-lui un entraîneur.`,'sale');save();closeSheet();renderMain();alertMsg(`${I.name} est à toi ! Il t'attend dans ton écurie : choisis-lui un entraîneur.`)}
 
 </script>
 <script src="chevaux.js" async></script>
