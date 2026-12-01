@@ -57,7 +57,7 @@ const VIDEOS={
  muybridge:{t:'The Horse in Motion (1878), animé',a:'Eadweard Muybridge',l:'Domaine public'},
  derby1896:{t:'The Derby, Epsom 1896',a:'Robert W. Paul',l:'Domaine public'},
 };
-const SCENE_PH={train:'u64',home:'u20',races:'u2',stable:'u82',sales:'s87',stud:'u73',money:'u111',jumps:'u113',setup:'u63',title:'s14'};
+const SCENE_PH={train:'u6',home:'u20',races:'u2',stable:'u88',sales:'s87',stud:'u73',money:'u111',jumps:'u113',setup:'u63',title:'s14'};
 function phImg(k,o){o=o||{};const m=PHOTOS[k];if(!m||!PH[k])return '';
   return `<img src="${PH[k]}" alt="${esc(m.t)}" loading="lazy" style="object-position:${o.pos||m.pos};${o.filter?'filter:'+o.filter+';':''}${o.zoom?'transform:scale('+o.zoom+');transform-origin:'+(o.origin||'50% 50%')+';':''}">`}
 function credit(k){const m=PHOTOS[k];return m?`<span class="cred">Photo ${esc(m.a)} · ${esc(m.l)}</span>`:''}

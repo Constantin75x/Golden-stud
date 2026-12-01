@@ -761,7 +761,7 @@ const SALES=[
  {k:'goffnov',h:'Goffs',n:'November Foal & Breeding Stock Sale',t:'Kill',dt:Y=>dowOnOrAfter(Y,10,15,1),kinds:['F','F','J'],sell:['F','J']},
  {k:'goffdec',h:'Goffs',n:'December NH Sale',t:'Kill',dt:Y=>dowOnOrAfter(Y,11,1,2),kinds:['O','J'],sell:['O','J']},
  // Grandes ventes internationales (dates habituelles)
- {k:'tatire',h:'Tattersalls',n:'Cheltenham Festival Sale (sauteurs)',t:'Cheltenham',dt:Y=>addDays(nthDow(Y,2,5,3),-1),kinds:['O'],sell:['O']},
+ {k:'tatire',h:'Tattersalls Ireland',n:'Cheltenham Festival Sale (sauteurs)',t:'Cheltenham',dt:Y=>addDays(nthDow(Y,2,5,3),-1),kinds:['O'],sell:['O']},
  {k:'tatderby',h:'Tattersalls Ireland',n:'Derby Sale (stores)',t:'Fairyhouse',dt:Y=>nthDow(Y,5,2,-1),kinds:['O'],sell:['O']},
  {k:'keejan',h:'Keeneland',n:'January Horses of All Ages Sale',t:'Lexington',dt:Y=>nthDow(Y,0,1,2),kinds:['J','T','P'],sell:['J','T','P']},
  {k:'keesep',h:'Keeneland',n:'September Yearling Sale',t:'Lexington',dt:Y=>nthDow(Y,8,1,2),kinds:['YE','Y','Y'],sell:['Y']},
@@ -1013,7 +1013,7 @@ function genSaleLots(key){
   }
   S.lots[key]=lots;
 }
-function ensureLots(key){if(key==='autumn-2026'&&S.lots[key]&&S.lots[key].length<300&&!S.lots[key].some(l=>l.status)&&saleInfo(key).d>addDays(now(),-7)){S.lots[key]=buildAutumn()}if(!S.lots[key]){if(key==='autumn-2026'||key==='elevage-2026')buildRealSales();else genSaleLots(key)}return S.lots[key]}
+function ensureLots(key){if(!isRealKey(key)){S.lots[key]=(S.lots[key]||[]).filter(l=>l.status==='mine');return S.lots[key]}if(key==='autumn-2026'&&S.lots[key]&&S.lots[key].length<300&&!S.lots[key].some(l=>l.status)&&saleInfo(key).d>addDays(now(),-7)){S.lots[key]=buildAutumn()}if(!S.lots[key]){if(key==='autumn-2026'||key==='elevage-2026')buildRealSales();else genSaleLots(key)}return S.lots[key]}
 function resolveSales(){
   Object.keys(S.lots).forEach(key=>{
     if(!thisWeekSale(key)||REAL_KEYS.includes(key))return;
@@ -1766,7 +1766,7 @@ const realCards=()=>(typeof window!=='undefined'&&window.REALCARDS)||(typeof REA
 const isoDay=d=>{const x=new Date(d);return x.getUTCFullYear()+'-'+String(x.getUTCMonth()+1).padStart(2,'0')+'-'+String(x.getUTCDate()).padStart(2,'0')};
 const realToday=()=>{const n=new Date();return Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())};
 const tmMin=s=>{const m=String(s||'').match(/(\d+)\D(\d+)/);return m?+m[1]*60+ +m[2]:14*60};
-const titleName=s=>String(s||'').replace(/\.(?=\S)/g,'. ').toLowerCase().replace(/(^|[\s\-(.&])([a-zà-ÿ])/g,(m,a,b)=>a+b.toUpperCase()).replace(/(^|[\s\-(])([A-Za-z])(['’])([a-zà-ÿ])/g,(m,a,b,c,d)=>a+b+c+d.toUpperCase()).replace(/\b(Aa|Ire|Gb|Fr|Usa|Ger|Jpn|Chi|Aus|Nz|Brz|Arg|Saf)\b/g,x=>x.toUpperCase()).replace(/ (De|Du|Des|La|Le|Les|D')(?= )/g,x=>x.toLowerCase()).replace(/ D'(?=[A-ZÀ-Ý])/g," d'").replace(/\(s\)/i,'').trim();
+const titleName=s=>String(s||'').replace(/\.(?=\S)/g,'. ').toLowerCase().replace(/(^|[\s\-(.&])([a-zà-ÿ])/g,(m,a,b)=>a+b.toUpperCase()).replace(/(^|[\s\-(])([A-Za-z])(['’])([a-zà-ÿ])/g,(m,a,b,c,d)=>a+b+c+d.toUpperCase()).replace(/\b(Aa|Ire|Gb|Fr|Usa|Ger|Jpn|Chi|Aus|Nz|Brz|Arg|Saf)\b/g,x=>x.toUpperCase()).replace(/ (De|Du|Des|La|Le|Les|D'|Of|And)(?= )/g,x=>x.toLowerCase()).replace(/ D'(?=[A-ZÀ-Ý])/g," d'").replace(/\(s\)/i,'').trim();
 function realClass(type,disc){const t=String(type).toUpperCase();
   if(/GROUPE III|GROUPE 3/.test(t))return 'G3';if(/GROUPE II\b|GROUPE 2/.test(t))return 'G2';if(/GROUPE I\b|GROUPE 1/.test(t))return 'G1';
   if(/LISTED|LISTE/.test(t))return 'L';if(/HANDICAP/.test(t))return 'HA';if(/RECLAMER|RÉCLAMER|CLAIMING/.test(t))return 'RE';
@@ -2078,7 +2078,7 @@ const VIDEOS={
  muybridge:{t:'The Horse in Motion (1878), animé',a:'Eadweard Muybridge',l:'Domaine public'},
  derby1896:{t:'The Derby, Epsom 1896',a:'Robert W. Paul',l:'Domaine public'},
 };
-const SCENE_PH={train:'u64',home:'u20',races:'u2',stable:'u82',sales:'s87',stud:'u73',money:'u111',jumps:'u113',setup:'u63',title:'s14'};
+const SCENE_PH={train:'u6',home:'u20',races:'u2',stable:'u88',sales:'s87',stud:'u73',money:'u111',jumps:'u113',setup:'u63',title:'s14'};
 function phImg(k,o){o=o||{};const m=PHOTOS[k];if(!m||!PH[k])return '';
   return `<img src="${PH[k]}" alt="${esc(m.t)}" loading="lazy" style="object-position:${o.pos||m.pos};${o.filter?'filter:'+o.filter+';':''}${o.zoom?'transform:scale('+o.zoom+');transform-origin:'+(o.origin||'50% 50%')+';':''}">`}
 function credit(k){const m=PHOTOS[k];return m?`<span class="cred">Photo ${esc(m.a)} · ${esc(m.l)}</span>`:''}
@@ -2607,9 +2607,9 @@ function viewSales(){
   ${Object.keys(HOUSES).filter(k=>hf===k).map(k=>`<a class="arqlink" href="${HOUSES[k].url}" target="_blank" rel="noopener"><b>${k.toUpperCase()}</b><span>${HOUSES[k].lab} · catalogues et résultats sur le site officiel</span><i>›</i></a>`).join('')}
   <div class="panel"><span class="lbl" style="color:var(--gold)">Comment acheter</span>
   <p>Ventes réelles (Autumn Sale et Vente d'Élevage 2026) : ajoute les lots qui te plaisent à <b>ta liste</b>. Quand tu en achètes un, ouvre la vente et utilise <b>« Déclarer un achat »</b> : numéro du lot et prix d'adjudication. Tu paies ce prix <b>+ 1 000 €</b>. Tu peux aussi toujours me le dire dans la conversation.</p>
-  <p class="muted">Ventes simulées (Arqana à partir de 2027 et les ventes étrangères : Tattersalls, Goffs, Keeneland, Fasig-Tipton, Magic Millions, Inglis) : la semaine de la vente, tu achètes directement au prix d'adjudication simulé + 1 000 €. Tu achètes pour de vrai chez Tattersalls ou Goffs ? Dis-le-moi dans la conversation et je l'ajoute.</p>
+  <p class="muted">Autres ventes (Tattersalls, Goffs, Keeneland, Fasig-Tipton, Magic Millions, Inglis, Arqana 2027) : le jeu n'invente pas de catalogue. Regarde le vrai catalogue sur le site officiel, et si tu achètes un lot, ouvre la vente et déclare-le avec les informations du catalogue : prix d'adjudication + 1 000 €.</p>
   <p class="small muted">Achats notés par Claude dans cette version du jeu : ${REAL.docs.length}.</p></div>
-  ${list.filter(x=>hf==='all'||x.s.h===hf).map(x=>{const live=thisWeekSale(x.key);const n=Math.round((x.d-now())/(7*DAY));const w=(S.wish||[]).filter(k=>k.startsWith(x.key+'#')).length;return `<button class="card salecard ${live?'live':''}" onclick="U.sale='${x.key}';go(renderMain)"><div><span class="lbl">${live?'En cours cette semaine':n<=0?'Cette semaine':'Dans '+n+' semaine'+(n>1?'s':'')}</span><b>${x.s.n} ${x.y}</b><span class="muted"><span class="house h-${x.s.h.toLowerCase()}">${x.s.h}</span> ${fdl(x.d)} · ${x.s.t}${isReal(x.key)?' · catalogue réel':' · catalogue simulé'}${w?` · ${w} dans ta liste`:''}</span></div><span class="go">›</span></button>`}).join('')}
+  ${list.filter(x=>hf==='all'||x.s.h===hf).map(x=>{const live=thisWeekSale(x.key);const n=Math.round((x.d-now())/(7*DAY));const w=(S.wish||[]).filter(k=>k.startsWith(x.key+'#')).length;return `<button class="card salecard ${live?'live':''}" onclick="U.sale='${x.key}';go(renderMain)"><div><span class="lbl">${live?'En cours cette semaine':n<=0?'Cette semaine':'Dans '+n+' semaine'+(n>1?'s':'')}</span><b>${x.s.n} ${x.y}</b><span class="muted"><span class="house h-${x.s.h.toLowerCase()}">${x.s.h}</span> ${fdl(x.d)} · ${x.s.t}${isReal(x.key)?' · catalogue réel':' · vrai catalogue sur le site officiel'}${w?` · ${w} dans ta liste`:''}</span></div><span class="go">›</span></button>`}).join('')}
 
   ${S.horses.filter(h=>h.forSale).length?`<div class="panel"><span class="lbl">Tes chevaux inscrits</span>${S.horses.filter(h=>h.forSale).map(h=>`<p>${esc(disp(h))} · ${saleInfo(h.forSale.key).s.n}</p>`).join('')}</div>`:''}`;
 }
@@ -2622,6 +2622,7 @@ function haggle(i){const ad=S.ads[i];ad.tried=true;if(Math.random()<.45){ad.pric
 function buyAd(i,price){const ad=S.ads[i];const h=ad.h;h.id=S.nid++;h.price=price;h.status='repos';h.origin=`Achat à l'amiable · ${ad.seller}`;S.horses.push(h);S.ads.splice(i,1);addLog(`Achat à l'amiable · ${h.name}`,-price,'achats');news(`Achat à l'amiable : ${h.name} pour ${eur(price)}.`,'sale');save();afterBuy(h)}
 const ARQ_URL={'autumn-2026':'https://www.arqana.com/catalogue/vente_d-automne_deauville_16_novembre_2026/416','elevage-2026':'https://www.arqana.com/catalogue/vente_d-elevage__deauville_ 5_décembre_2026/418'};
 function viewCatalogue(key){
+  if(!isReal(key))return viewManualSale(key);
   const si=saleInfo(key);const lots=ensureLots(key);const live=thisWeekSale(key);const real=isReal(key);const open=real||si.d<addDays(now(),28);
   const kinds=[...new Set(lots.map(l=>l.kind))];
   const F=U.lfilter;
@@ -3360,6 +3361,47 @@ function amConfirm(name,p,sx,born){const I=amInfo(name);if(!I)return;const y=cur
   h.cur=I.lvl;if(J_){h.ORj=Math.round(I.lvl);h.school=6}else h.OR=Math.round(I.lvl);h.histUnknown=!I.note;if(I.note)h.realNote=I.note;h.pedUnknown=true;
   ensureTraits(h);S.horses.push(h);addLog(`Achat à l'amiable · ${I.name}`,-p,'achats');delete amOffers()[amKey(I.name)];
   news(`Tu as acheté ${I.name} à l'amiable pour ${eur(p)}. Choisis-lui un entraîneur.`,'sale');save();closeSheet();renderMain();alertMsg(`${I.name} est à toi ! Il t'attend dans ton écurie : choisis-lui un entraîneur.`)}
+
+/* ===================== VENTES SANS CATALOGUE DANS LE JEU =====================
+   Le jeu n'invente plus aucun lot. Pour les ventes dont le vrai catalogue n'est pas intégré
+   (Tattersalls, Goffs, Keeneland, Arqana 2027…), le joueur consulte le vrai catalogue sur le site officiel
+   et, s'il achète, déclare le lot avec les informations du catalogue. */
+const FX={'€':1,'gns':1.05*1.17,'£':1.17,'$':.92,'A$':.6};
+const FXLAB={'€':'euros','gns':'guinées','£':'livres','$':'dollars US','A$':'dollars australiens'};
+const saleCur=h=>h==='Tattersalls'?'gns':h==='Keeneland'||h==='Fasig-Tipton'?'$':h==='Magic Millions'||h==='Inglis'?'A$':h==='Goffs'||h==='Tattersalls Ireland'||h==='Arqana'?'€':'€';
+/* On peut déclarer un achat du premier jour de la vente jusqu'à 24 h après la fin (vente de 5 jours au plus) */
+const manualOpen=si=>{const t=Date.now();return t>=+si.d-12*3600e3&&t<=+si.d+6*864e5};
+function viewManualSale(key){const si=saleInfo(key);const H_=HOUSES[si.s.h]||{url:'#'};const cur=saleCur(si.s.h);const mine=(S.lots[key]||[]).filter(l=>l.status==='mine');const op=manualOpen(si);
+  return `<button class="link back" onclick="U.sale=null;go(renderMain)">‹ Toutes les ventes</button>
+  ${tag((thisWeekSale(key)?'Vente en cours':'Vente')+' · '+si.s.h)}<h2>${si.s.n} ${si.y}</h2>
+  <p class="muted">${fdl(si.d)} · ${si.s.t}${si.s.h!=='Arqana'?' · date habituelle, à confirmer sur le site officiel':''}</p>
+  <a class="arqlink sm" href="${H_.url}" target="_blank" rel="noopener"><b>${si.s.h.toUpperCase()}</b><span>Le vrai catalogue : lots, pedigrees, vidéos et prix</span><i>›</i></a>
+  <div class="panel"><p class="small">Le jeu n'invente pas de catalogue. Regarde les vrais lots sur le site officiel. Si tu en achètes un pour de vrai, déclare-le ici avec les informations du catalogue : il arrive dans ton écurie au prix d'adjudication + 1 000 €.</p></div>
+  ${mine.length?`<div class="panel"><span class="lbl">Tes achats à cette vente</span>${mine.map(l=>`<button class="race" onclick="openLot('${key}',${l.no})"><div class="nm">Lot ${l.no} · ${esc(lotTitle(l))}</div><div class="meta">${esc(l.h.sire)} × ${esc(l.h.dam)}</div><div class="pz">${keur(l.price)}</div></button>`).join('')}</div>`:''}
+  ${op?`<div class="panel decl"><span class="lbl" style="color:var(--gold)">Déclarer un achat</span>
+   <div class="declrow"><input id="mn" inputmode="numeric" placeholder="N° de lot" style="max-width:110px"><select id="mk">${[['F','Foal'],['Y','Yearling'],['J','Jument (poulinière)'],['P','Pouliche / jument à l\'entraînement'],['T','Cheval à l\'entraînement (plat)'],['O','Cheval d\'obstacle / store'],['B','2 ans (breeze-up)']].map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select></div>
+   <label class="f"><span>Nom (vide pour un foal ou un yearling sans nom)</span><input id="mname"></label>
+   <div class="declrow"><label class="f"><span>Sexe</span><select id="msx"><option value="M">Mâle</option><option value="F">Femelle</option><option value="H">Hongre</option></select></label><label class="f"><span>Année de naissance</span><input id="mborn" inputmode="numeric" placeholder="ex. 2025"></label></div>
+   <div class="declrow"><label class="f"><span>Père</span><input id="msire"></label><label class="f"><span>Mère</span><input id="mdam"></label></div>
+   <label class="f"><span>Pleine de (juments, sinon vide)</span><input id="mcov"></label>
+   <div class="declrow"><label class="f"><span>Prix d'adjudication</span><input id="mprice" inputmode="numeric" placeholder="ex. 50 000"></label><label class="f"><span>Monnaie</span><select id="mcur">${Object.keys(FX).map(c=>`<option value="${c}" ${c===cur?'selected':''}>${FXLAB[c]}</option>`).join('')}</select></label></div>
+   <button class="btn" onclick="manualDeclare('${key}')">Ajouter à mon écurie</button>
+   <p class="small muted">Prix converti en euros au cours habituel (1 guinée = 1,05 £ ; 1 £ ≈ 1,17 € ; 1 $ ≈ 0,92 € ; 1 $ australien ≈ 0,60 €).</p></div>`:
+   `<div class="panel"><p class="small">${Date.now()<+si.d?'Tu pourras déclarer tes achats à partir du premier jour de la vente.':'Cette vente est terminée : plus de déclaration possible.'}</p></div>`}`}
+function manualDeclare(key){const si=saleInfo(key);if(!manualOpen(si))return alertMsg('Trop tard : la déclaration est possible jusqu\'à 24 h après la fin de la vente.');
+  const v=id=>(document.getElementById(id).value||'').trim();const no=parseInt(v('mn'),10),kind=v('mk'),name=v('mname'),sx=v('msx'),born=parseInt(v('mborn'),10),sire=titleName(v('msire')),dam=titleName(v('mdam')),cov=titleName(v('mcov'));
+  const p0=parseEur(v('mprice'));const cur=v('mcur');const y=curY();
+  if(!no)return alertMsg('Indique le numéro du lot.');if((S.lots[key]||[]).some(l=>l.no===no&&l.status==='mine'))return alertMsg('Ce lot est déjà dans ton écurie.');
+  if(!born||born>y||born<y-20)return alertMsg('Indique son année de naissance (sur le catalogue).');if(!sire||!dam)return alertMsg('Indique le père et la mère (sur le catalogue).');if(!p0)return alertMsg('Indique le prix d\'adjudication.');
+  const eurP=nice(p0*(FX[cur]||1));const total=eurP+PREMIUM;if(S.cash<total)return alertMsg(`Il te faut ${eur(total)} : tu n'as que ${eur(S.cash)}.`);
+  const J_=kind==='O'||sireJ(sire)>.55;const g=makeGenes(sire,82+gauss()*6,J_?2400:1800*Math.exp(gauss()*.15),J_?.7:.22);
+  const h=newHorse({name:name?titleName(name):'',sex:kind==='J'||kind==='P'?'F':sx,born,sire,dam,g,origin:`${si.s.h} ${si.s.n} ${si.y} · lot ${no}`,status:'lot',bmare:kind==='J'});
+  if(kind==='J'&&cov)h.preg={sire:cov,due:addDays(mkD(y+1,1,1),rint(100)).getTime()};
+  if(h.name)realHistory(h);
+  if(kind==='O')h.school=Math.max(h.school||0,2);
+  const l=lotFromHorse(h,no,si.s.h,kind,key);l.manual=1;l.price=total;l.real={prixReel:eurP,cur,p0};
+  (S.lots[key]=S.lots[key]||[]).push(l);const nh=buyLot(l,`Achat · ${si.s.h} lot ${no} (${eur(eurP)}${cur!=='€'?' = '+Math.round(p0).toLocaleString('fr-FR')+' '+FXLAB[cur]:''} + 1 000 €)`);l.status='mine';
+  save();afterBuy(nh)}
 
 </script>
 <script src="chevaux.js" async></script>

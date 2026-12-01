@@ -223,7 +223,7 @@ function genSaleLots(key){
   }
   S.lots[key]=lots;
 }
-function ensureLots(key){if(key==='autumn-2026'&&S.lots[key]&&S.lots[key].length<300&&!S.lots[key].some(l=>l.status)&&saleInfo(key).d>addDays(now(),-7)){S.lots[key]=buildAutumn()}if(!S.lots[key]){if(key==='autumn-2026'||key==='elevage-2026')buildRealSales();else genSaleLots(key)}return S.lots[key]}
+function ensureLots(key){if(!isRealKey(key)){S.lots[key]=(S.lots[key]||[]).filter(l=>l.status==='mine');return S.lots[key]}if(key==='autumn-2026'&&S.lots[key]&&S.lots[key].length<300&&!S.lots[key].some(l=>l.status)&&saleInfo(key).d>addDays(now(),-7)){S.lots[key]=buildAutumn()}if(!S.lots[key]){if(key==='autumn-2026'||key==='elevage-2026')buildRealSales();else genSaleLots(key)}return S.lots[key]}
 function resolveSales(){
   Object.keys(S.lots).forEach(key=>{
     if(!thisWeekSale(key)||REAL_KEYS.includes(key))return;

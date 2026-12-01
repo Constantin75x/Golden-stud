@@ -187,7 +187,7 @@ const SALES=[
  {k:'goffnov',h:'Goffs',n:'November Foal & Breeding Stock Sale',t:'Kill',dt:Y=>dowOnOrAfter(Y,10,15,1),kinds:['F','F','J'],sell:['F','J']},
  {k:'goffdec',h:'Goffs',n:'December NH Sale',t:'Kill',dt:Y=>dowOnOrAfter(Y,11,1,2),kinds:['O','J'],sell:['O','J']},
  // Grandes ventes internationales (dates habituelles)
- {k:'tatire',h:'Tattersalls',n:'Cheltenham Festival Sale (sauteurs)',t:'Cheltenham',dt:Y=>addDays(nthDow(Y,2,5,3),-1),kinds:['O'],sell:['O']},
+ {k:'tatire',h:'Tattersalls Ireland',n:'Cheltenham Festival Sale (sauteurs)',t:'Cheltenham',dt:Y=>addDays(nthDow(Y,2,5,3),-1),kinds:['O'],sell:['O']},
  {k:'tatderby',h:'Tattersalls Ireland',n:'Derby Sale (stores)',t:'Fairyhouse',dt:Y=>nthDow(Y,5,2,-1),kinds:['O'],sell:['O']},
  {k:'keejan',h:'Keeneland',n:'January Horses of All Ages Sale',t:'Lexington',dt:Y=>nthDow(Y,0,1,2),kinds:['J','T','P'],sell:['J','T','P']},
  {k:'keesep',h:'Keeneland',n:'September Yearling Sale',t:'Lexington',dt:Y=>nthDow(Y,8,1,2),kinds:['YE','Y','Y'],sell:['Y']},
