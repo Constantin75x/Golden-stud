@@ -75,7 +75,7 @@ function applyPleines(){if(typeof PLEINES==='undefined')return;PLEINES.forEach(p
 const RING_DELAY=24*3600e3;
 function saleDays(key){if(key==='autumn-2026')return [1,245,482,647,800];if(key==='elevage-2026')return [1,238,548,851,1023];const L=(S&&S.lots&&S.lots[key])||[];const mx=Math.max(230,...L.map(l=>l.no||0));const r=[];for(let n=1;n<=mx;n+=230)r.push(n);r.push(mx+1);return r}
 function saleEnd(key,no){const si=saleInfo(key);if(!si||!isRealKey(key))return null;const st=saleDays(key);let day=0;while(day<st.length-2&&no>=st[day+1])day++;
-  const n=st[day+1]-st[day];const h0=key==='elevage-2026'?[10,10,11,11][day]:10;return +si.d+day*864e5+((h0-1)*60+n*2.5)*60000} /* début officiel : Élevage 10 h, 10 h, 11 h, 11 h */ // 10 h à Paris = 9 h UTC en hiver
+  const n=st[day+1]-st[day];const h0=key==='elevage-2026'?[10,10,11,11][day]:10;return +si.d+day*864e5+((h0-1)*60+n*2)*60000} /* début officiel : Élevage 10 h, 10 h, 11 h, 11 h */ // 10 h à Paris = 9 h UTC en hiver
 const hParis=t=>new Date(t).toLocaleString('fr-FR',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Paris'});
 function ringInfo(key,no){const t=saleEnd(key,no);if(!t)return '';const end=t+RING_DELAY;const late=Date.now()>end;
   return `<p class="small ${late?'neg':'muted'}">Fin de la vacation estimée ${hParis(t)} · ${late?'délai de 24 h dépassé, achat impossible':'déclaration possible jusqu\'au '+hParis(end)+' · ensuite 24 h pour annuler'}</p>`}
