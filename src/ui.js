@@ -122,7 +122,7 @@ function renderStudio(){
     <div class="ctl"><div><span class="lbl">Casaque</span>${sws('b')}</div><div><span class="lbl">Motif</span>${opts('p',BODYP)}</div><div><span class="lbl">Couleur du motif</span>${sws('pc')}</div>
     <div><span class="lbl">Manches</span>${sws('s')}${opts('sp',SLEEVEP)}</div><div><span class="lbl">Toque</span>${sws('c')}${opts('cp',CAPP)}</div></div></div>`;
   if(inGame){openSheet(html+`<button class="btn big" onclick="save();closeSheet();renderMain()">Enregistrer</button>`);return}
-  app.innerHTML=`<div class="screen">${html}<div class="row"><button class="btn ghost" onclick="U.screen='setup';go(render)">Retour</button><button class="btn" onclick="startGame()">Ouvrir le haras</button></div></div>`;
+  app.innerHTML=`<div class="screen">${html}<div class="row"><button class="btn ghost" onclick="U.screen='setup';go(render)">Retour</button><button class="btn" onclick="startGame()">Commencer</button></div></div>`;
 }
 function setSilk(f,v){const y=scrollY,st=sheet.scrollTop;(U.screen==='main'?S.silk:U.draft.silk)[f]=v;renderStudio();scrollTo(0,y);sheet.scrollTop=st}
 function setPreset(i){const k=i<0?randSilk():{...PRESETS[i]};if(U.screen==='main')S.silk=k;else U.draft.silk=k;const st=sheet.scrollTop;renderStudio();sheet.scrollTop=st}
@@ -214,12 +214,12 @@ function openHorse(id){
   if(h.known.fresh)pref.push(['Après une coupure',h.g.fresh>.5?'Court très bien frais':h.g.fresh<-.5?'A besoin d\'une course de rentrée':'Indifférent']);
   if(h.known.fav)pref.push(['Hippodrome préféré',h.g.fav]);
   if(h.status==='training'&&recentRuns(h)>=3)pref.push(['Fatigue',`${recentRuns(h)} courses en 6 semaines : il a besoin de souffler`]);
-  if(h.broken===false)pref.push(['Débourrage',`${h.status==='debourrage'?brkDays(h):0} jours sur 6${h.status==='debourrage'?(h.brkWhere==='home'?' · chez toi':' · chez un débourreur')+' · '+eur(brkCostMonth(h))+'/mois'+(h.nextTr?' · puis '+T(h.nextTr).n:''):''}`]);
+  if(h.broken===false)pref.push(['Débourrage',`${h.status==='debourrage'?brkDays(h):0} jours sur 6${h.status==='debourrage'?(h.brkWhere==='home'?' · chez toi':' · chez un débourreur')+' · ≈ '+eur(nice(brkCostMonth(h)*6/30))+' les 6 jours'+(h.nextTr?' · puis '+T(h.nextTr).n:''):''}`]);
   const sk=sellKind(h);
   const upcoming=salesAround().filter(x=>x.s.sell.includes(sk)&&x.d>sunday()).slice(0,4);
   let actions='';if(h.ageEst)actions+=`<div class="panel"><span class="lbl">Âge</span><p class="small">Son âge (${ageAt(h)} ans) est une estimation : le catalogue enregistré ne donnait pas son année de naissance. Corrige-la si tu la connais :</p><div class="declrow"><input type="text" inputmode="numeric" id="hborn" placeholder="Année de naissance, ex. 2021" value="${h.born}"><button class="btn ghost" onclick="setBorn(${h.id},$('#hborn').value)">Corriger</button></div></div>`;if(h.sex==='F'&&!h.preg&&(h.pregUnknown||h.status==='broodmare'&&!h.cover&&h.price))actions+=`<div class="panel"><span class="lbl">Gestation</span><p class="small">${h.pregUnknown?'Le jeu ne sait pas si elle est pleine.':'Elle est notée vide.'} Si elle est pleine (voir le catalogue), indique l'étalon :</p><input type="text" id="hpreg" list="sirelist2" placeholder="ex. Doctor Dino"><datalist id="sirelist2">${Object.keys(SIRE).sort().map(n=>`<option value="${esc(n)}">`).join('')}</datalist><button class="btn ghost" onclick="setPreg(${h.id},$('#hpreg').value)">Elle est pleine</button>${h.pregUnknown?`<button class="btn ghost" onclick="setPreg(${h.id},'')">Elle est vide</button>`:''}</div>`;{const L=lotOfHorse(h);if(L)actions+=cancelBtn(L)}ensureIrl();if(h.irl)actions+=`<button class="btn" onclick="openIrl(${h.id})">Suivi en vrai</button>`;
   if(h.status==='debourrage'){const F=typeof farmOf==='function'&&farmOf();actions+=`<div class="panel"><span class="lbl">Débourrage · ${brkDays(h)}/6 jours</span><p class="small">Selle, filet, longe, premiers canters. Ensuite il part chez son entraîneur.</p>
-    <div class="opts filter"><button class="opt" aria-pressed="${h.brkWhere!=='home'}" onclick="setBrkWhere(${h.id},'pro')">Chez un débourreur · ${eur(BRK_PRO)}/mois</button>${F?`<button class="opt" aria-pressed="${h.brkWhere==='home'}" onclick="setBrkWhere(${h.id},'home')">Chez toi · ${eur(perEff(F)+(fac().rond?150:300))}/mois</button>`:''}</div>
+    <div class="opts filter"><button class="opt" aria-pressed="${h.brkWhere!=='home'}" onclick="setBrkWhere(${h.id},'pro')">Chez un débourreur · ≈ ${eur(nice(BRK_PRO*6/30))} les 6 jours</button>${F?`<button class="opt" aria-pressed="${h.brkWhere==='home'}" onclick="setBrkWhere(${h.id},'home')">Chez toi · ≈ ${eur(nice((perEff(F)+(fac().rond?150:300))*6/30))} les 6 jours</button>`:''}</div>
     <label class="f"><span>Entraîneur prévu ensuite</span>${trainerSelect(h,'trs')}</label><button class="btn ghost" onclick="H(${h.id}).nextTr=$('#trs').value;save();alertMsg('Noté.')">Enregistrer</button></div>`}
   if(h.status==='training'||h.status==='repos'){
     actions+=`<label class="f"><span>Entraîneur</span>${trainerSelect(h,'trs')}</label><button class="btn ghost" onclick="setTrainer(${h.id})">${h.status==='repos'?'Remettre à l\'entraînement':'Changer d\'entraîneur'}</button>`;
@@ -299,7 +299,7 @@ function setFee(id){const h=H(id);h.fee=Math.max(500,Math.round(+$('#sfee').valu
 function consign(id){const h=H(id);h.forSale={key:$('#sk').value,reserve:Math.max(0,+$('#rsv').value||0)};S.entries=S.entries.filter(e=>e.hid!==id);news(`${disp(h)} est inscrit à la ${saleInfo(h.forSale.key).s.n}.`);save();openHorse(id)}
 function unconsign(id){H(id).forSale=null;save();openHorse(id)}
 function privateSale(id){const h=H(id);const offer=nice(mkt(h)*rand(.62,.82));
-  confirmBox(`Un acheteur propose <b>${eur(offer)}</b> pour ${esc(disp(h))}, à régler tout de suite.`,'Accepter l\'offre',()=>{addLog(`Vente à l'amiable de ${disp(h)}`,offer,'ventes');news(`${disp(h)} vendu à l'amiable ${eur(offer)}.`,'sale');removeHorse(h,'Vendu à l\'amiable '+eur(offer));save();closeSheet();renderMain()})}
+  confirmBox(`Un acheteur propose <b>${eur(offer)}</b> pour ${esc(disp(h))}, à régler tout de suite.`,'Accepter l\'offre',()=>{addLog(`Vente à l'amiable de ${disp(h)}`,offer,'ventes');news(`${disp(h)} vendu${fe(h)} à l'amiable ${eur(offer)}.`,'sale');removeHorse(h,'Vendu à l\'amiable '+eur(offer));save();closeSheet();renderMain()})}
 
 /* ---------- Courses ---------- */
 function viewRaces(){
@@ -621,7 +621,8 @@ function standsTile(h,r){const J_=r&&r.disc&&r.disc!=='P';const k=(r&&r.t==='Aut
     const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'rgba(0,0,0,.15)');g.addColorStop(.7,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.25)');c.fillStyle=g;c.fillRect(0,0,tw*2,h);
     c.fillStyle='#f4f1e8';c.fillRect(0,h-4,tw*2,4);return cv}
   return standsTileDrawn(h,r)}
-function grassTile(going){const cv=document.createElement('canvas');cv.width=cv.height=256;const c=cv.getContext('2d');let s=11;const rr=()=>(s=(s*16807)%2147483647)/2147483647;
+function grassTile(going,sand){const cv=document.createElement('canvas');cv.width=cv.height=256;const c=cv.getContext('2d');let s=11;const rr=()=>(s=(s*16807)%2147483647)/2147483647;
+  if(sand){c.fillStyle=sand==='dirt'?'#8a5f3c':'#9c8463';c.fillRect(0,0,256,256);for(let i=0;i<5200;i++){c.fillStyle=rr()<.5?`rgba(255,240,210,${.06+rr()*.1})`:`rgba(40,25,10,${.06+rr()*.12})`;c.fillRect(rr()*256,rr()*256,1+rr()*1.5,1+rr()*1.5)}for(let i=0;i<40;i++){c.strokeStyle=`rgba(60,40,20,${.05+rr()*.06})`;c.lineWidth=1;c.beginPath();const y=rr()*256;c.moveTo(0,y);c.lineTo(256,y+(rr()-.5)*6);c.stroke()}return cv}
   const soft=/Souple|Collant|Lourd|Très/.test(going||'');
   for(let i=0;i<2600;i++){const x=rr()*256,y=rr()*256,l=2+rr()*5;c.strokeStyle=rr()<.5?`rgba(190,230,140,${.05+rr()*.08})`:`rgba(0,30,0,${.06+rr()*.1})`;c.lineWidth=.8;c.beginPath();c.moveTo(x,y);c.lineTo(x+(rr()-.5)*2,y-l);c.stroke()}
   if(soft)for(let i=0;i<70;i++){c.fillStyle=`rgba(70,50,25,${.05+rr()*.08})`;c.beginPath();c.ellipse(rr()*256,rr()*256,2+rr()*5,1+rr()*2,0,0,7);c.fill()}
@@ -638,7 +639,7 @@ function standsTileDrawn(h,r){const cv=document.createElement('canvas');cv.width
 function raceAnim(res){
   const r=res.r,d=r.d,cv=$('#cv');if(!cv)return;const dpr=devicePixelRatio||1,W=cv.clientWidth,Hh=Math.round(clamp(W*.85,300,420));
   cv.width=W*dpr;cv.height=Hh*dpr;cv.style.height=Hh+'px';const c=cv.getContext('2d');c.scale(dpr,dpr);
-  const n=res.lanes.length,top=104,bottom=Hh-70,k=W/55;const J_=isJ(r);const bgc=standsTile(top-16,r);const dust=[];let flashT=0;const grass=c.createPattern(grassTile(r.going),'repeat');
+  const n=res.lanes.length,top=104,bottom=Hh-70,k=W/55;const J_=isJ(r);const bgc=standsTile(top-16,r);const dust=[];let flashT=0;const grass=c.createPattern(grassTile(r.going,r.dirt?'dirt':r.surf==='PSF'?'psf':''),'repeat');
   const obs=[];if(J_){const step=r.disc==='H'?420:r.disc==='S'?360:400;for(let m=300;m<d-150;m+=step)obs.push(m)}
   const runners=res.lanes.map((f,i)=>({f,img:silkImg(f.hid?S.silk:f.silk),y:top+(bottom-top)*(i/(n-1||1)),s:.6+.42*(i/(n-1||1)),ph:rand(0,6)}));
   const dur=reduce?1500:(J_?12000:9500),maxT=Math.max(...res.lanes.map(f=>f.fell?0:f.T));

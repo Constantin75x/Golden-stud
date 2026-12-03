@@ -32,7 +32,7 @@ def main():
     errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
     pg.on('dialog',lambda d:d.accept())
     pg.goto('file://'+str(ROOT/'index.html'));pg.wait_for_timeout(800)
-    pg.click('text=Nouvelle partie');pg.click('text=Choisir ma casaque');pg.click('text=Ouvrir le haras');pg.wait_for_timeout(1000)
+    pg.click('text=Nouvelle partie');pg.click('text=Choisir ma casaque');pg.click('text=Commencer');pg.wait_for_timeout(1000)
     print('Partie :',pg.evaluate(SETUP))
     snap=pg.evaluate("JSON.stringify(S)")
     restore="(s)=>{S=JSON.parse(s);window.confirm=()=>true;window.alert=()=>{};window.open=()=>null;closeSheet(true);U.screen='main'}"

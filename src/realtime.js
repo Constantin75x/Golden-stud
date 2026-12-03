@@ -21,16 +21,24 @@ function realLvl(c,disc,tot,type){const P=disc==='P';const t=String(type).toUppe
   let v=base[c];if(/LISTED/.test(t)&&/HANDICAP/.test(t))v=P?90:94;return Math.round(v)}
 const parisOff=t=>{try{const d=new Date(t+12*3600e3);const p=new Date(d.toLocaleString('en-US',{timeZone:'Europe/Paris'}));const u=new Date(d.toLocaleString('en-US',{timeZone:'UTC'}));return Math.round((p-u)/60000)}catch(e){return 60}};
 const rtKg=w=>{const m=String(w||'').match(/[\d.,]+/);return m?parseFloat(m[0].replace(',','.')):null};
+/* Conditions officielles de la course (âge, sexe, inédits, maidens) lues dans le texte du programme */
+function parseCond(c){const t=String(c||'');if(!t)return {};const o={};
+  let m=t.match(/(\d+) ans et (?:au-dessus|plus)/i);if(m)o.age=m[1]+'+';else if((m=t.match(/de (\d+) ans/i)))o.age=m[1];
+  const lo=t.toLowerCase();const fil=/pouliches|juments/.test(lo),col=/poulains|chevaux|entiers/.test(lo),gel=/hongres/.test(lo),all=/pour tous/.test(lo);
+  if(!all){if(fil&&!col&&!gel)o.sex='F';else if(!fil&&(col||gel)&&gel&&!/juments/.test(lo))o.sex='MH';else if(fil&&col&&!gel&&/entiers/.test(lo))o.sex='noH'}
+  if(/inédits|n'ayant jamais couru/i.test(t))o.inedit=1;if(/n'ayant jamais gagné/i.test(t))o.maiden=1;if(/ayant couru/i.test(t)&&!/n'ayant/i.test(t.match(/.{0,3}ayant couru/i)[0]))o.raced=1;
+  return o}
 function raceFromCard(cd,date,id){const c=realClass(cd.type,cd.disc);const lvl=realLvl(c,cd.disc,cd.tot||20000,cd.type);
   const gg=cd.surf==='PSF'?['PSF',-.4]:goingFor(new Date(date).getUTCMonth(),'Gazon');
   const r={id,real:1,key:date+'|'+cd.t+'|'+cd.rn,n:/[a-z]/.test(cd.n)?cd.n:titleName(cd.n),t:cd.t,cty:cd.cty||'FR',reu:cd.reu||0,rn:cd.rn,tm:tmMin(cd.tm),disc:cd.disc==='C'?'C':cd.disc,d:cd.d,c,type:cd.type,
     age:cd.age||(cd.disc==='P'?'2+':'3+'),sex:cd.sex||null,band:null,lvl,tot:cd.tot||0,claim:0,date,surf:cd.surf==='PSF'?'PSF':'Gazon',going:cd.going||(gg[0]+' (estimé)'),gv:gg[1],prem:cd.reu===1,run:cd.run||[],arr:cd.arr||null,src:cd.src||''};
+  const pc=parseCond(cd.cond);if(pc.age)r.age=pc.age;if(pc.sex)r.sex=pc.sex;if(pc.inedit)r.inedit=1;if(pc.maiden)r.maiden=1;if(pc.raced)r.raced=1;r.cond=cd.cond||'';
   r.fee=Math.max(150,Math.round(r.tot*(c==='G1'?.02:.012)/10)*10);return r}
 /* Ajoute au programme de la semaine les vraies courses publiées (et met à jour les arrivées) */
 function refreshRealWeek(){if(!S||!RT_ON())return 0;const C=realCards();const mon=now().getTime();let n=0;
   if(!S.rtInit){S.races=(S.races||[]).filter((r,i)=>S.entries.some(e=>e.rid===r.id)||r.real);S.races.forEach((r,i)=>{const old=r.id;r.id=i;S.entries.forEach(e=>{if(e.rid===old)e.rid=i})});S.rtInit=1}
   for(let i=0;i<7;i++){const d=mon+i*DAY;const L=C[isoDay(d)]||[];L.forEach(cd=>{const key=isoDay(d)+'|'+cd.t+'|'+cd.rn;const ex=S.races.find(r=>r.key===key);
-    if(ex){if(cd.arr&&!ex.arr)ex.arr=cd.arr;if(cd.run&&cd.run.length&&!ex.field)ex.run=cd.run}else{S.races.push(raceFromCard(cd,d,S.races.length));n++}})}
+    if(ex){if(cd.arr&&!ex.arr)ex.arr=cd.arr;if(cd.run&&cd.run.length&&!ex.field)ex.run=cd.run;if(cd.going&&!ex.ran)ex.going=cd.going;if(cd.cond&&!ex.cond){const pc=parseCond(cd.cond);ex.cond=cd.cond;if(pc.age)ex.age=pc.age;ex.sex=pc.sex||ex.sex;ex.inedit=pc.inedit;ex.maiden=pc.maiden;ex.raced=pc.raced}}else{S.races.push(raceFromCard(cd,d,S.races.length));n++}})}
   // Grands Groupe 1 au Japon et à Hong Kong : la course apparaît, ses vrais partants arrivent quand ils sont publiés
   const y=yearOf(now());[y,y+1].forEach(Y=>FEATS.filter(f=>f.cty==='JP'||f.cty==='HK').forEach(f=>{const d=f.dt(Y).getTime();if(d<mon||d>=mon+7*DAY)return;
     const key=isoDay(d)+'|'+f.t+'|'+f.n;if(S.races.some(r=>r.key===key||(r.date===d&&r.n===f.n)))return;const cd=(C[isoDay(d)]||[]).find(x=>x.n===f.n);
@@ -43,7 +51,7 @@ const jkSkill=name=>{const s=String(name||'').toUpperCase().replace(/[^A-Z]/g,''
 function realField(r){const ws=r.run.map(x=>rtKg(x[4])).filter(Boolean);const avg=ws.length?ws.reduce((a,b)=>a+b)/ws.length:0;const hcp=r.c==='HA';
   return r.run.map(x=>{const w=rtKg(x[4]);const adj=hcp&&w?(w-avg)*1.1:0;const nm=String(x[1]).replace(/\s*\([A-Z]{2,3}\)\s*$/,'').toUpperCase();const pool=(window.REALPOOL||[]).find(p=>p[0].toUpperCase()===nm);const crk=(typeof CRACKS!=='undefined'?CRACKS:[]).find(c=>c.n.toUpperCase()===nm);const intl=INTL_V[nm];
     const tr=(crk?crk.v:intl?intl:pool?(pool[2]*.5+r.lvl*.5):r.lvl)+adj+gauss()*2.5;
-    return {name:titleName(x[1]),no:x[0],sire:'',silk:silkRand(),ci:rint(5),OR:tr,tr,mental:clamp(.65+gauss()*.12,.3,1),jks:jkSkill(x[2]),jk:titleName(x[2]),trn:titleName(x[3]),kg:x[4],sty:Math.random(),age:x[5]?+String(x[5]).replace(/\D/g,'')||null:null,sex:'',real:{note:'entr. '+titleName(x[3])}}})}
+    return {name:titleName(x[1]),no:x[0],sire:'',silk:silkRand(),ci:rint(5),OR:tr,tr,mental:clamp(.65+gauss()*.12,.3,1),jks:jkSkill(x[2]),jk:titleName(x[2]),trn:titleName(x[3]),kg:x[4],sty:Math.random(),age:x[5]?+String(x[5]).replace(/\D/g,'')||null:null,sex:'',real:{note:x[3]?'entr. '+titleName(String(x[3]).replace(/\s*\(S\)/,'')):(x[2]?'jockey '+titleName(x[2]):'')}}})}
 /* Arrivée officielle : les vrais chevaux dans leur ordre réel, les tiens intercalés selon leur performance */
 function applyRealArrival(r,field){if(!r.arr||!r.arr.length)return null;const byNo={};field.forEach(f=>{if(!f.hid&&f.no!=null)byNo[f.no]=f});
   const realOrder=r.arr.map(a=>typeof a==='number'?byNo[a]:field.find(f=>!f.hid&&f.name.toUpperCase()===String(a).toUpperCase())).filter(Boolean);

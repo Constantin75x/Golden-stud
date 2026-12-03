@@ -8,7 +8,7 @@ with sync_playwright() as p:
     b=p.chromium.launch();pg=b.new_page(viewport={'width':390,'height':844})
     errs=[];pg.on('pageerror',lambda e:errs.append(str(e)));pg.on('console',lambda m:m.type=='error' and errs.append('console:'+m.text))
     pg.goto('file://'+str(ROOT/'index.html'));pg.wait_for_timeout(800)
-    pg.click('text=Nouvelle partie');pg.click('text=Choisir ma casaque');pg.click('text=Ouvrir le haras');pg.wait_for_timeout(800)
+    pg.click('text=Nouvelle partie');pg.click('text=Choisir ma casaque');pg.click('text=Commencer');pg.wait_for_timeout(800)
     out=pg.evaluate('''(W)=>{const issues=new Set();const log=[];S.rt=false;try{closeSheet(true)}catch(e){}
       const TR=TRAINERS.map(t=>t.id);
       // achats : un lot simulé de chaque vente

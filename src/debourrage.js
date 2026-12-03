@@ -10,7 +10,7 @@ function brkCostMonth(h){const F=typeof farmOf==='function'&&farmOf();if(h.brkWh
 function toBreaking(h,tid,where){const F=typeof farmOf==='function'&&farmOf();h.nextTr=tid||h.nextTr||null;h.brkWhere=where||(F&&fac().rond?'home':'pro');h.status='debourrage';h.brkT=h.brkT||Date.now();
   news(`${disp(h)} part au débourrage ${h.brkWhere==='home'?'au '+S.farm.name:'chez un débourreur'} (6 jours)${h.nextTr?`, puis rejoindra ${T(h.nextTr).n}`:''}.`,'info')}
 function breakingWeek(h,force){if(h.status!=='debourrage')return;if(!h.brkT)h.brkT=Date.now();
-  if(force||brkDays(h)>=BRK_DAYS){h.broken=true;if(h.nextTr&&T(h.nextTr)){h.trainer=h.nextTr;h.status='training';h.fit=Math.max(h.fit||50,55);news(`${disp(h)} est débourré${fe(h)} : ${fe(h)?'elle':'il'} rejoint l'écurie de ${T(h.trainer).n}.`,'info')}else{h.status='repos';news(`${disp(h)} est débourré : choisis-lui un entraîneur.`,'info')}delete h.nextTr}}
+  if(force||brkDays(h)>=BRK_DAYS){h.broken=true;if(h.nextTr&&T(h.nextTr)){h.trainer=h.nextTr;h.status='training';h.fit=Math.max(h.fit||50,55);news(`${disp(h)} est débourré${fe(h)} : ${fe(h)?'elle':'il'} rejoint l'écurie de ${T(h.trainer).n}.`,'info')}else{h.status='repos';news(`${disp(h)} est débourré${fe(h)} : choisis-lui un entraîneur.`,'info')}delete h.nextTr}}
 /* Parties en cours : les chevaux « à l'entraînement » pas encore débourrés passent au débourrage */
 function fixBreaking(){(S.horses||[]).forEach(h=>{if(h.status==='training'&&h.broken===false){h.nextTr=h.trainer;h.brkWhere=h.brkWhere||'pro';h.status='debourrage'}if(h.status==='debourrage'&&!h.brkT)h.brkT=Date.now()})}
 function checkBreaking(){let n=0;(S.horses||[]).forEach(h=>{if(h.status==='debourrage'&&brkDays(h)>=BRK_DAYS){breakingWeek(h);n++}});if(n)save();return n}

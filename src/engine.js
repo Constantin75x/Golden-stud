@@ -236,7 +236,7 @@ function resolveSales(){
     const price=nice(mkt(h)*Math.exp(gauss()*.22));
     if(price<(h.forSale.reserve||0)){addLog(`${disp(h)} racheté à la ${si.s.n} (frais)`,-Math.max(500,h.forSale.reserve*.01),'ventes');news(`${disp(h)} n'a pas atteint ton prix de réserve à la ${si.s.n} : racheté.`,'sale');h.forSale=null;return}
     addLog(`Vente de ${disp(h)} · ${si.s.n}`,price*.95-800,'ventes');
-    news(`${disp(h)} adjugé ${eur(price)} à la ${si.s.n} (${pick(BIDDERS)}).`,'sale');
+    news(`${disp(h)} adjugé${fe(h)} ${eur(price)} à la ${si.s.n} (${pick(BIDDERS)}).`,'sale');
     removeHorse(h,'Vendu '+eur(price));
   });
 }
@@ -304,6 +304,12 @@ function eligible(h,r){if(r.real&&(!r.run||!r.run.length))return 'Partants pas e
   if(r.age==='4+'&&a<4)return '4 ans et plus';
   if(r.age==='5+'&&a<5)return '5 ans et plus';
   if(r.sex==='M'&&h.sex!=='M')return 'Mâles entiers seulement';
+  if(r.sex==='MH'&&h.sex==='F')return 'Mâles et hongres seulement';
+  if(r.sex==='noH'&&h.sex==='H')return 'Hongres exclus';
+  if(r.inedit&&h.runs>0)return 'Réservé aux chevaux qui n\'ont jamais couru';
+  if(r.maiden&&(isJ(r)?h.jwins>0:h.wins>0))return 'Réservé aux chevaux qui n\'ont jamais gagné';
+  if(r.raced&&!h.runs)return 'Il faut avoir déjà couru';
+  {const m=String(r.age||'').match(/^(\d+)\+$/);if(m&&a<+m[1])return m[1]+' ans et plus';const n=String(r.age||'').match(/^(\d+)$/);if(n&&a!==+n[1])return 'Réservé aux '+n[1]+' ans'}
   if(r.sex==='F'&&h.sex!=='F')return 'Femelles seulement';
   if(r.c==='G1'&&(r.age==='2'||r.age==='3')&&h.sex==='H')return 'Hongres exclus des classiques';
   if(isJ(r)){if(!tr||!tr.d.includes('O'))return 'Il faut un entraîneur d\'obstacle';if(h.school<4)return 'Pas encore qualifié sur les obstacles';if(r.c==='MA'&&h.jwins>0)return 'Déjà gagnant en obstacle';if(r.band&&(h.ORj==null||h.ORj>r.band[1]+1))return h.ORj==null?'Pas de valeur obstacle (3 courses)':'Valeur trop élevée'}
@@ -392,7 +398,7 @@ function prognosis(h,r,jkid,e){
   const o=winOdds(r,[{k:'me',base:myBase(h,r,jk,e),mental:h.g.mental,jks:jk?jk.skill:.5,sty:mySty(h,e)}]);
   const me=o.find(x=>x.k==='me');const rank=o.filter(x=>x.p>me.p).length+1;
   const lab=rank===1&&me.p>.25?'Favori':me.p>.15?'Belle chance':me.p>.07?'Chance régulière':me.p>.025?'Outsider':'Mission difficile';
-  return [`${lab} · cote ≈ ${cote(me.p)}`,me.p>.15?'pos':me.p<.025?'neg':'',me.p];
+  return [r.real?lab:`${lab} · cote ≈ ${cote(me.p)}`,me.p>.15?'pos':me.p<.025?'neg':'',me.p];
 }
 function paceForecast(r,e,h){const F=ensureField(r);return paceOf([...F.map(f=>f.sty),...(h?[mySty(h,e)]:[])])}
 const kgOf=(r,h)=>{const off=isJ(r)?h.ORj:h.OR;let k;
@@ -415,9 +421,9 @@ function runRace(r){
     let p=.03+(r.disc==='S'?.025:r.disc==='C'?.02:0)-(f.jks-.5)*.02;if(h)p+=(1-h.g.jump)*.05+(h.jruns<2?.02:0)+(1-h.fit/100)*.03+fallAdj(h,r);p=Math.max(.005,p);
     if(Math.random()<p){f.fell=true;f.fallAt=rand(.15,.92)}});
   const odds=winOdds(r,mine.map(e=>{const h=H(e.hid),jk=J(e.jk);return {k:h.name,base:myBase(h,r,jk,e),mental:h.g.mental,jks:jk?jk.skill:.5,sty:mySty(h,e)}}));
-  field.forEach(f=>{const o=odds.find(x=>x.k===f.name);f.cote=o?cote(o.p):''});
+  field.forEach(f=>{const o=odds.find(x=>x.k===f.name);f.cote=o&&!r.real?cote(o.p):''});
   let order=[...field].sort((a,b)=>(a.fell?1:0)-(b.fell?1:0)||b.perf-a.perf);
-  if(r.real){field.forEach(f=>f.fell=false);const ro=applyRealArrival(r,field);if(ro)order=ro}
+  if(r.real){field.filter(f=>!f.hid).forEach(f=>f.fell=false);const ro=applyRealArrival(r,field.filter(f=>!f.fell));if(ro)order=[...ro,...field.filter(f=>f.fell)]}
   const lanes=shuffle(field);lanes.forEach((f,i)=>f.no=i+1);
   const max=order[0].perf;
   order.forEach((f,i)=>{f.pos=f.fell?0:i+1;f.T=1+(max-f.perf)*.0013;f.a=(.5-f.sty)*22/r.d+rand(-.5,.5)*8/r.d;f.gap=f.fell?'Tombé':i?margin(order[i-1].perf-f.perf):''});

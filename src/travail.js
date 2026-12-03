@@ -13,7 +13,7 @@ const WORK={
 const skl=h=>h.skl||(h.skl={V:.3,T:.3,H:h.school>=4?.5:0,S:h.school>=4?.4:0,C:0});
 function workWeek(h){const w=WORK[h.work||'poly'];const s=skl(h);const t=T(h.trainer);const q=.6+.6*(t?t.skill:.4);
   Object.keys(s).forEach(k=>{if(w.k===k)s[k]=Math.min(1,s[k]+.09*q);else if(!w.k)s[k]=Math.min(1,s[k]+.025*q);else s[k]=Math.max(0,s[k]-.01)});
-  if((w.jump||!w.k)&&t&&t.d.includes('O')&&ageAt(h)>=3&&h.school<4){h.school++;if(h.school===4)news(`${disp(h)} est qualifié pour courir en obstacle.`)}}
+  if((w.jump||!w.k)&&t&&t.d.includes('O')&&ageAt(h)>=3&&h.school<4){h.school++;if(h.school===4)news(`${disp(h)} est qualifié${fe(h)} pour courir en obstacle.`)}}
 /* Effet en course : +/- 1 point selon la compétence travaillée, et moins de fautes */
 function workBonus(h,r){const s=skl(h);if(isJ(r)){const v=s[r.disc==='C'?'C':r.disc==='S'?'S':'H']||0;return (v-.5)*2}
   const v=r.d<=1600?s.V:r.d>=2100?s.T:(s.V+s.T)/2;return (v-.4)*1.6}
