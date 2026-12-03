@@ -26,7 +26,8 @@ let S=null;
 const now=()=>new Date(S.wk);
 const sunday=()=>addDays(now(),6);
 const curY=()=>yearOf(sunday());
-const ageAt=(h,d)=>yearOf(d||sunday())-h.born;
+const ageRef=()=>{try{if(typeof RT_ON==='function'&&RT_ON())return new Date(Math.min(sunday().getTime(),Math.max(now().getTime(),realToday())))}catch(e){}return sunday()};
+const ageAt=(h,d)=>yearOf(d||ageRef())-h.born;
 const T=id=>TRAINERS.find(t=>t.id===id);
 const J=id=>JOCKEYS.find(j=>j.id===id);
 const H=id=>S.horses.find(h=>h.id===id);
@@ -448,7 +449,7 @@ function applyResult(res){
     const J_=isJ(r);
     h.runs++;if(J_)h.jruns++;h.fit=Math.max(15,h.fit-(J_?35:28));h.lastRun=S.wk;
     const prize=f.pos>=1&&f.pos<=5?r.tot*SHARE[f.pos-1]:0;f.prize=prize;
-    if(prize){addLog(`${f.pos===1?'Victoire':f.pos+'e'} de ${h.name} · ${r.n}`,prize*.85,'gains');h.earn+=prize*.85;S.stats.earn+=prize*.85;
+    if(prize){const net=prize*.775;addLog(`${f.pos===1?'Victoire':f.pos+'e'} de ${h.name} · ${r.n} (après 8,5 % jockey et 14 % entraîneur)`,net,'gains');h.earn+=net;S.stats.earn+=net;
       if(h.homebred){addLog(`Prime à l'éleveur · ${h.name}`,prize*.13,'gains');}}
     ensureTraits(h);const e0=f.e||{};const kn0=JSON.stringify(h.known||{});f.orB=isJ(r)?h.ORj:h.OR;f.fitA=h.fit;f.bestB=h.bestRaw==null?-1:h.bestRaw;
     if(e0.blink&&!h.known.blink)h.known.blink=true;

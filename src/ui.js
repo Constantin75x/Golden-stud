@@ -590,7 +590,7 @@ function renderResults(){
   const prev=addDays(now(),-7).getTime();const rtR=RT_ON()&&S.results.length&&S.results.every(x=>x.r&&x.r.real);const wn=rtR?[]:S.news.filter(n=>n.d===prev);
   const days=[...new Set(S.results.map(x=>x.r.date))];
   app.innerHTML=`${hud()}<main class="screen">${tag(rtR?(S.results.length>1?'Tes résultats':'Ton résultat'):'Bilan de la semaine')}<h2>${rtR?(days.length===1?fd(days[0],{weekday:'long',day:'numeric',month:'long'}).replace(/^./,c=>c.toUpperCase()):'Tes dernières courses'):'Semaine du '+fd(prev)}</h2>
-  ${S.results.map((res,i)=>{const r=res.r;const mine=res.lanes.filter(f=>f.hid);return `<div class="card rescard"><div>${pill(r)} <b>${esc(r.n)}</b><br><span class="muted">${rtR&&days.length>1?fd(r.date,{weekday:'short',day:'numeric',month:'short'})+' · ':''}${r.t} · ${discLab[r.disc]} ${r.d} m · ${r.going}</span>${mine.map(f=>`<p class="${f.pos===1?'pos':f.fell?'neg':''}"><b>${esc(f.name)}</b> : ${f.fell?'tombé':f.pos===1?'gagne !':f.pos+'e sur '+res.lanes.length}${f.prize?' · +'+eur(f.prize*.85):''}</p>${f.comment?`<p class="small quote">${esc(f.comment)}</p>`:''}<button class="link" onclick="showPerf(${i},${f.no})">Voir sa performance ›</button>`).join('')}</div><button class="btn ghost" onclick="watch(${i})">Regarder</button></div>`}).join('')}
+  ${S.results.map((res,i)=>{const r=res.r;const mine=res.lanes.filter(f=>f.hid);return `<div class="card rescard"><div>${pill(r)} <b>${esc(r.n)}</b><br><span class="muted">${rtR&&days.length>1?fd(r.date,{weekday:'short',day:'numeric',month:'short'})+' · ':''}${r.t} · ${discLab[r.disc]} ${r.d} m · ${r.going}</span>${mine.map(f=>`<p class="${f.pos===1?'pos':f.fell?'neg':''}"><b>${esc(f.name)}</b> : ${f.fell?'tombé':f.pos===1?'gagne !':f.pos+'e sur '+res.lanes.length}${f.prize?' · +'+eur(f.prize*.775):''}</p>${f.comment?`<p class="small quote">${esc(f.comment)}</p>`:''}<button class="link" onclick="showPerf(${i},${f.no})">Voir sa performance ›</button>`).join('')}</div><button class="btn ghost" onclick="watch(${i})">Regarder</button></div>`}).join('')}
   ${rtR?'':`<div class="panel"><span class="lbl">Nouvelles</span>${wn.map(n=>`<p class="news ${n.k}">${esc(n.t)}</p>`).join('')||'<p class="muted">Semaine calme.</p>'}</div>`}
   <button class="btn big wide" onclick="U.screen='main';U.tab='home';go(render)">Continuer</button></main>`;
 }
@@ -684,7 +684,7 @@ function finishAnim(res){
   $('#comm').textContent=w.hid?`Victoire de ${w.name} ! Tes couleurs gagnent !`:`${w.name} l'emporte.`+(mine.length?' '+mine.map(f=>`${f.name} ${f.fell?'tombé':f.pos+'e'}`).join(', ')+'.':'');
   const pod=(f,p)=>f?`<div class="pod p${p} ${f.hid?'me':''}">${silkSVG(f.hid?S.silk:f.silk,p===1?60:46)}<span class="nm">${esc(f.name)}</span><div class="blk">${p}</div></div>`:'<div></div>';
   $('#after').innerHTML=`<div class="panel">${tag('Arrivée officielle')}<div class="podium">${pod(order[1],2)}${pod(order[0],1)}${pod(order[2],3)}</div>
-  <div class="tbl"><table>${order.map(f=>(f.pos&&f.pos<=6)||f.hid||f.fell?`<tr class="${f.hid?'me':''}"><td class="n">${f.fell?'T':f.pos+(f.pos===1?'er':'e')}</td><td>${silkSVG(f.hid?S.silk:f.silk,22)}</td><td>${esc(f.name)}${f.real?' <span class="pill l">réel</span>':''}<br><small class="muted">${f.real?esc([f.real.t,f.real.note].filter(Boolean).join(' · ')):'par '+esc(f.sire)}${f.jk?' · '+esc(f.jk):''}</small></td><td class="r">${f.hid&&f.prize?'+'+eur(f.prize*.85):f.gap}${f.cote?`<br><small>${f.cote}</small>`:''}</td></tr>`:'').join('')}</table></div>
+  <div class="tbl"><table>${order.map(f=>(f.pos&&f.pos<=6)||f.hid||f.fell?`<tr class="${f.hid?'me':''}"><td class="n">${f.fell?'T':f.pos+(f.pos===1?'er':'e')}</td><td>${silkSVG(f.hid?S.silk:f.silk,22)}</td><td>${esc(f.name)}${f.real?' <span class="pill l">réel</span>':''}<br><small class="muted">${f.real?esc([f.real.t,f.real.note].filter(Boolean).join(' · ')):'par '+esc(f.sire)}${f.jk?' · '+esc(f.jk):''}</small></td><td class="r">${f.hid&&f.prize?'+'+eur(f.prize*.775):f.gap}${f.cote?`<br><small>${f.cote}</small>`:''}</td></tr>`:'').join('')}</table></div>
   </div>${mine.map(f=>perfCard(res,f)).join('')}<button class="btn" onclick="closeSheet()">Fermer</button>`;
 }
 
@@ -701,7 +701,7 @@ function perfCard(res,f){const r=res.r;const h=H(f.hid);const n=res.lanes.length
    <div class="perf-pos ${f.pos===1?'win':''}">${f.fell?'T':f.pos}<small>${f.fell?'tombé':(f.pos===1?'er':'e')+' / '+n}</small></div></div>
   <div class="kpis perf-k"><div><span>Écart</span><b>${f.fell?'—':f.pos===1?(f.gap||order[1]&&margin(f.perf-order[1].perf)||'—')+' d\'avance':toW+'<small class="muted"> du gagnant</small>'}</b></div>
    <div><span>Note de course</span><b>${pr!=null?pr:'—'}${lvl!=null?` <small class="muted">/ niveau ${lvl}</small>`:''}</b></div>
-   <div><span>Gain</span><b>${f.prize?'+'+eur(f.prize*.85):'0 €'}</b></div>
+   <div><span>Gain</span><b>${f.prize?'+'+eur(f.prize*.775):'0 €'}</b></div>
    <div><span>Forme</span><b>${Math.round(f.fitPre)} → ${Math.round(h?h.fit:f.fitA)}</b></div></div>
   ${verdict?`<p class="perf-v">${verdict}${best?' <b class="pos">Meilleure course de sa carrière !</b>':''}</p>`:''}
   <p class="small"><b>Valeur handicap :</b> ${orTxt}</p>
