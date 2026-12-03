@@ -9,7 +9,7 @@ const realCards=()=>(typeof window!=='undefined'&&window.REALCARDS)||(typeof REA
 const isoDay=d=>{const x=new Date(d);return x.getUTCFullYear()+'-'+String(x.getUTCMonth()+1).padStart(2,'0')+'-'+String(x.getUTCDate()).padStart(2,'0')};
 const realToday=()=>{const n=new Date();return Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())};
 const tmMin=s=>{const m=String(s||'').match(/(\d+)\D(\d+)/);return m?+m[1]*60+ +m[2]:14*60};
-const titleName=s=>String(s||'').replace(/\.(?=\S)/g,'. ').toLowerCase().replace(/(^|[\s\-(.&])([a-zà-ÿ])/g,(m,a,b)=>a+b.toUpperCase()).replace(/(^|[\s\-(])([A-Za-z])(['’])([a-zà-ÿ])/g,(m,a,b,c,d)=>a+b+c+d.toUpperCase()).replace(/\b(Aa|Ire|Gb|Fr|Usa|Ger|Jpn|Chi|Aus|Nz|Brz|Arg|Saf)\b/g,x=>x.toUpperCase()).replace(/ (De|Du|Des|La|Le|Les|D'|Of|And)(?= )/g,x=>x.toLowerCase()).replace(/ D'(?=[A-ZÀ-Ý])/g," d'").replace(/\(s\)/i,'').trim();
+const titleName=s=>String(s||'').replace(/\.(?=\S)/g,'. ').toLowerCase().replace(/(^|[\s\-(.&])([a-zà-ÿ])/g,(m,a,b)=>a+b.toUpperCase()).replace(/(^|[\s\-(])([A-Za-z])(['’])([a-zà-ÿ])/g,(m,a,b,c,d)=>a+b+c+d.toUpperCase()).replace(/\b(Aa|Ire|Gb|Fr|Usa|Ger|Jpn|Chi|Aus|Nz|Brz|Arg|Saf)\b/g,x=>x.toUpperCase()).replace(/ (De|Du|Des|La|Le|Les|D'|Of|And)(?= )/g,x=>x.toLowerCase()).replace(/ L'(?=[A-ZÀ-Ý])/g," l'").replace(/ D'(?=[A-ZÀ-Ý])/g," d'").replace(/\(s\)/i,'').trim();
 function realClass(type,disc){const t=String(type).toUpperCase();
   if(/GROUPE III|GROUPE 3/.test(t))return 'G3';if(/GROUPE II\b|GROUPE 2/.test(t))return 'G2';if(/GROUPE I\b|GROUPE 1/.test(t))return 'G1';
   if(/LISTED|LISTE/.test(t))return 'L';if(/HANDICAP/.test(t))return 'HA';if(/RECLAMER|RÉCLAMER|CLAIMING/.test(t))return 'RE';
@@ -23,7 +23,7 @@ const parisOff=t=>{try{const d=new Date(t+12*3600e3);const p=new Date(d.toLocale
 const rtKg=w=>{const m=String(w||'').match(/[\d.,]+/);return m?parseFloat(m[0].replace(',','.')):null};
 function raceFromCard(cd,date,id){const c=realClass(cd.type,cd.disc);const lvl=realLvl(c,cd.disc,cd.tot||20000,cd.type);
   const gg=cd.surf==='PSF'?['PSF',-.4]:goingFor(new Date(date).getUTCMonth(),'Gazon');
-  const r={id,real:1,key:date+'|'+cd.t+'|'+cd.rn,n:cd.n,t:cd.t,cty:cd.cty||'FR',reu:cd.reu||0,rn:cd.rn,tm:tmMin(cd.tm),disc:cd.disc==='C'?'C':cd.disc,d:cd.d,c,type:cd.type,
+  const r={id,real:1,key:date+'|'+cd.t+'|'+cd.rn,n:/[a-z]/.test(cd.n)?cd.n:titleName(cd.n),t:cd.t,cty:cd.cty||'FR',reu:cd.reu||0,rn:cd.rn,tm:tmMin(cd.tm),disc:cd.disc==='C'?'C':cd.disc,d:cd.d,c,type:cd.type,
     age:cd.age||(cd.disc==='P'?'2+':'3+'),sex:cd.sex||null,band:null,lvl,tot:cd.tot||0,claim:0,date,surf:cd.surf==='PSF'?'PSF':'Gazon',going:cd.going||(gg[0]+' (estimé)'),gv:gg[1],prem:cd.reu===1,run:cd.run||[],arr:cd.arr||null,src:cd.src||''};
   r.fee=Math.max(150,Math.round(r.tot*(c==='G1'?.02:.012)/10)*10);return r}
 /* Ajoute au programme de la semaine les vraies courses publiées (et met à jour les arrivées) */

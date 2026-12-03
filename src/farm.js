@@ -41,7 +41,7 @@ const farmCap=()=>{const F=farmOf();return F?Math.min(F.box,Math.floor(farmHa())
 const appre=()=>S.farm.mk||1; // indice du marché immobilier, qui bouge chaque semaine
 const inFarm=h=>{const F=farmOf();if(!F||!atHome(h))return false;return homeHorses().slice(0,farmCap()).includes(h)};
 /* Travaux et équipements (boxes, abris, clôtures, herbages…) : ils restent dans la valeur du domaine, à 80 % */
-const farmWorks=()=>{if(!S.farm)return 0;const sfx='· '+S.farm.name;return -(S.log||[]).filter(x=>x.c==='achats'&&String(x.l).endsWith(sfx)&&!/^Achat (du domaine|de )/.test(x.l)&&x.d>=(S.farm.since||0)).reduce((s,x)=>s+x.a,0)};
+const farmWorks=()=>{if(!S.farm)return 0;const sfx=['· '+S.farm.name,...(S.farm.old||[]).map(n=>'· '+n)];return -(S.log||[]).filter(x=>x.c==='achats'&&sfx.some(s=>String(x.l).endsWith(s))&&!/^Achat (du domaine|de )/.test(x.l)&&x.d>=(S.farm.since||0)).reduce((s,x)=>s+x.a,0)};
 const farmValue=()=>{const F=farmOf();if(!F)return 0;return nice((S.farm.price+(farmHa()-F.ha)*F.land)*appre()+farmWorks()*.8)};
 const farmBonus=h=>{const F=farmOf();if(!F)return 1;return (h.bredAt&&h.bredAt===S.farm.name?1+F.prest:1)*(inFarm(h)||h.bredAt===S.farm.name?condBonus():1)};
 function farmPanel(){const F=farmOf();const hh=homeHorses();const pens=hh.length*750;
@@ -60,7 +60,7 @@ function openFarms(){const hh=homeHorses();const now_=hh.length*750;const rf=U.f
    <button class="btn" ${S.cash<F.price?'disabled':''} onclick="buyFarm('${F.id}')">${S.cash<F.price?'Trésorerie insuffisante':'Acheter · '+eur(F.price)}</button></div>`}).join('')}
   <p class="small muted">Un domaine se revend à tout moment, à sa valeur moins 8 % de frais. La valeur des domaines suit le marché : environ +2 % par an en moyenne, mais elle peut aussi baisser. Attention aux imprévus (tempête, travaux…).</p>`)}
 function buyFarm(id){const F=farmAds().find(f=>f.id===id);if(!F)return;if(S.farm)return alertMsg('Tu as déjà un domaine. Vends-le d\'abord.');if(S.cash<F.price)return;
-  const name=(prompt('Comment veux-tu appeler ton haras ?','Haras de '+(S.stable||'ma casaque'))||'').trim()||('Haras de '+S.stable);
+  const dn=(()=>{const m=String(S.stable||'').match(/^(?:Écurie|Ecurie|Haras|Elevage|Élevage)\s+(.+)$/i);return m?'Haras '+m[1]:'Haras '+(S.stable||'de ma casaque')})();const name=(prompt('Comment veux-tu appeler ton haras ?',dn)||'').trim()||dn;
   S.farm={id,def:F,name,price:F.price,since:now().getTime()};S.farmAds.L=S.farmAds.L.filter(a=>a.id!==id);addLog(`Achat du domaine · ${name}`,-F.price,'achats');news(`Tu es propriétaire du ${name} (${F.n}, ${F.reg}, ${F.ha} ha, ${F.box} boxes).`,'sale');save();closeSheet(true);renderMain();alertMsg(`Bienvenue au ${name} !`)}
 function renameFarm(){const n=(prompt('Nouveau nom du haras',S.farm.name)||'').trim();if(!n)return;S.horses.forEach(h=>{if(h.bredAt===S.farm.name)h.bredAt=n});S.farm.name=n;save();renderMain()}
 function sellFarm(){const v=farmValue(),net=nice(v*.92);if(!confirm(`Vendre ${S.farm.name} pour ${eur(v)} (tu touches ${eur(net)} après frais) ? Tes chevaux repartiront en pension à 750 € par mois.`))return;
@@ -143,3 +143,6 @@ function buildBoxes(){const F=farmOf();const room=Math.max(0,Math.floor(farmHa()
   if(!(v>0))return;if(v>room)return alertMsg(`Pas assez de terres : achète d'abord des champs (1 ha par cheval).`);const c=v*BOX_COST;if(c>S.cash)return alertMsg('Trésorerie insuffisante.');
   if(!S.farm.def)S.farm.def=Object.assign({},F);S.farm.def.box+=v;S.farm.def.staff+=25*v;S.farm.price+=c*.8;
   addLog(`Construction de ${v} boxes · ${S.farm.name}`,-c,'achats');news(`${v} nouveaux boxes au ${S.farm.name}.`,'sale');save();renderMain()}
+
+/* Ancien nom par défaut « Haras de Écurie de … » : on le rend naturel (« Haras de … ») */
+function fixFarmName(){const F=S.farm;if(!F||!F.name)return;const m=F.name.match(/^Haras de (?:Écurie|Ecurie|Haras)\s+(.+)$/i);if(!m)return;(F.old=F.old||[]).push(F.name);F.name='Haras '+m[1]}

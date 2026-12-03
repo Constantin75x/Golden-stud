@@ -288,6 +288,7 @@ function genJump(t,m,se){
 const isJ=r=>r.disc!=='P';
 const RL=r=>(isJ(r)?CLO:CLF)[r.c].l;
 function eligible(h,r){if(r.real&&(!r.run||!r.run.length))return 'Partants pas encore publiés';
+  if(r.real&&typeof RT_ON==='function'&&RT_ON()&&!r.ran&&Date.now()>r.date+(r.tm-parisOff(r.date)-10)*60000)return 'Engagements clos : la course part dans moins de 10 minutes ou est déjà courue';
   if(h.status!=='training')return 'Pas à l\'entraînement';
   if(h.inj>0)return 'Blessé';
   if(!h.name)return 'Pas encore baptisé';
@@ -307,6 +308,8 @@ function eligible(h,r){if(r.real&&(!r.run||!r.run.length))return 'Partants pas e
   if(r.c==='G1'&&(r.age==='2'||r.age==='3')&&h.sex==='H')return 'Hongres exclus des classiques';
   if(isJ(r)){if(!tr||!tr.d.includes('O'))return 'Il faut un entraîneur d\'obstacle';if(h.school<4)return 'Pas encore qualifié sur les obstacles';if(r.c==='MA'&&h.jwins>0)return 'Déjà gagnant en obstacle';if(r.band&&(h.ORj==null||h.ORj>r.band[1]+1))return h.ORj==null?'Pas de valeur obstacle (3 courses)':'Valeur trop élevée'}
   else{if(!tr||!tr.d.includes('P'))return 'Il faut un entraîneur de plat';if(r.c==='MA'&&h.wins-h.jwins>0)return 'Déjà gagnant';if(r.band&&(h.OR==null||h.OR>r.band[1]+1))return h.OR==null?'Pas de valeur (3 courses)':'Valeur trop élevée'}
+  if(r.real&&r.c==='HA'){const v=isJ(r)?h.ORj:h.OR;if(v==null||!isFinite(v))return isJ(r)?'Pas de valeur obstacle : il faut 3 courses en obstacle pour courir un handicap':'Pas de valeur : il faut 3 courses pour courir un handicap'}
+  if(r.real&&r.c==='MA'&&(isJ(r)?h.jwins>0:h.wins-h.jwins>0))return 'Déjà gagnant : les maidens sont pour les chevaux qui n\'ont jamais gagné';
   return '';
 }
 function abilityAt(h,r){
@@ -443,7 +446,7 @@ function applyResult(res){
       if(h.homebred){addLog(`Prime à l'éleveur · ${h.name}`,prize*.13,'gains');}}
     ensureTraits(h);const e0=f.e||{};const kn0=JSON.stringify(h.known||{});f.orB=isJ(r)?h.ORj:h.OR;f.fitA=h.fit;f.bestB=h.bestRaw==null?-1:h.bestRaw;
     if(e0.blink&&!h.known.blink)h.known.blink=true;
-    if(f.wOff>=8)h.known.fresh=true;
+    if(f.wOff>=8&&f.wOff<99)h.known.fresh=true;
     if(r.t===h.g.fav)h.known.fav=true;
     if(h.runs>=2)h.known.style=true;
     f.comment=jockeyComment(h,r,f,res,jk);h.perfs.unshift({d:r.date,n:r.n,t:r.t,c:r.c,disc:r.disc,dist:r.d,going:r.going,pos:f.fell?'T':f.pos,of:res.lanes.length,jk:jk?jk.n:'',feat:!!r.feat,com:f.comment});
@@ -512,7 +515,7 @@ function advanceWeek(){
       if(!h.inj){const tgt=h.g.pot*curve(age,h.g.prec);h.cur+=(tgt-h.cur)*.05*P.prog*(.7+.6*(t?t.skill:.4))+(raced?.15:0);
         if(!raced&&Math.random()<P.risk*(1.6-h.g.sound)){const w=2+rint(6);h.inj=w;addLog(`Frais vétérinaires · ${h.name}`,-nice(900+w*350),'frais');news(`${h.name} s'est blessé${fe(h)} à l'entraînement : ${w} semaines d'arrêt.`,'bad')}}
       h.wk++;ensureTraits(h);if(!h.broken){h.brk=(h.brk||0)+1;if(h.brk>=6){h.broken=true;news(`${h.name} est débourré${fe(h)} : ${fe(h)?'elle':'il'} peut commencer le vrai travail.`,'info')}}
-      h.report=h.broken?trainerReport(h,t,raced):`${t?t.n:'L\'entraîneur'} : « Débourrage en cours (${h.brk}/6 semaines) : selle, filet, premiers canters. »`;
+      h.report=h.broken?trainerReport(h,t,raced):`${t?t.n:'L\'entraîneur'} : « Débourrage en cours : selle, filet, premiers canters. »`;
       if(!raced||true)workWeek(h);
       if(h.wk===6&&!h.runs)news(`L'entraîneur de ${h.name} : « Niveau estimé ${levelLabel(h.cur+gauss()*4)}, ${distLabel(h.g.dist*Math.exp(gauss()*.08)).toLowerCase()}. »`,'info');
     }else if(h.status!=='stallion'){
@@ -589,7 +592,8 @@ function jockeyComment(h,r,f,res,jk){
   if(r.pace===-1&&f.sty>.7&&f.pos!==1)extra.push('Le train était trop lent, impossible de revenir.');
   if(e0.tac&&e0.tac!=='auto'&&Math.abs(TACV[e0.tac]-g.style)>.5)extra.push(g.style<.4?'Il n\'aime pas être retenu, il s\'est battu avec moi.':'On l\'a trop exposé, il préfère être caché.');
   if(e0.blink&&h.known.blink&&!h.blinkSaid){h.blinkSaid=true;extra.push(g.blink>.6?'Les œillères l\'ont bien concentré.':g.blink<-.6?'Les œillères l\'ont énervé, je les enlèverais.':'Les œillères n\'ont pas changé grand-chose.')}
-  if(f.wOff>=8&&Math.abs(g.fresh)>.7)extra.push(g.fresh>0?'Il court très bien frais, après une coupure.':'Il avait besoin de cette course, il sera meilleur la prochaine fois.');
+  if(f.wOff>=99&&h.runs<=1&&!h.realNote&&!h.histUnknown)extra.push(f.pos<=3?'Pour ses débuts, c\'est très prometteur.':'C\'était sa première course, il va apprendre.');
+  else if(f.wOff>=8&&f.wOff<99&&Math.abs(g.fresh)>.7)extra.push(g.fresh>0?'Il court très bien frais, après une coupure.':'Il avait besoin de cette course, il sera meilleur la prochaine fois.');
   if(r.t===g.fav&&f.pos<=3)extra.push(`Il adore ${r.t}, il se sent bien ici.`);
   if(f.rr>=3)extra.push('Il commence à être fatigué, il a beaucoup couru. Il lui faut une coupure.');
   if(f.pos===1){ls.push(r.lvl-h.cur>3?'Je n\'y croyais pas, il a couru la course de sa vie !':r.c==='G1'?pick(['Quel cheval ! C\'est un vrai champion.','Il a été extraordinaire, je n\'ai rien eu à faire.']):h.cur-r.lvl>6?'Il a gagné facilement, il peut monter de catégorie.':'Il s\'est bien battu, belle victoire.')}

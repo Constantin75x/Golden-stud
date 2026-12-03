@@ -100,7 +100,7 @@ function renderTitle(){
       <button class="btn big ${saved?'ghost':''}" onclick="U.screen='setup';go(render)">Nouvelle partie</button>
     </div></div>`;
 }
-function resume(){S=load();U.screen='main';U.tab='home';if(S.rt===undefined)S.rt=true;migrateProgram();anchorOld();fixBreaking();fixAutumn();fixElevage();applyPleines();applyValeurs();save();applyReal();rtTick(true)}
+function resume(){S=load();U.screen='main';U.tab='home';if(S.rt===undefined)S.rt=true;migrateProgram();anchorOld();fixBreaking();fixAutumn();fixElevage();fixFarmName();(S.races||[]).forEach(r=>{if(r.real&&r.n&&!/[a-z]/.test(r.n))r.n=titleName(r.n)});applyPleines();applyValeurs();save();applyReal();rtTick(true)}
 
 /* ---------- Création ---------- */
 function renderSetup(){
@@ -408,8 +408,8 @@ function viewSales(){
   <div class="opts filter scrollx">${[['all','Toutes'],...Object.keys(HOUSES).map(k=>[k,k])].map(([k,n])=>`<button class="opt" aria-pressed="${hf===k}" onclick="U.house='${k}';renderMain()">${n}</button>`).join('')}</div>
   ${Object.keys(HOUSES).filter(k=>hf===k).map(k=>`<a class="arqlink" href="${HOUSES[k].url}" target="_blank" rel="noopener"><b>${k.toUpperCase()}</b><span>${HOUSES[k].lab} · catalogues et résultats sur le site officiel</span><i>›</i></a>`).join('')}
   <div class="panel"><span class="lbl" style="color:var(--gold)">Comment acheter</span>
-  <p>Ventes réelles (Autumn Sale et Vente d'Élevage 2026) : ajoute les lots qui te plaisent à <b>ta liste</b>. Quand tu en achètes un, ouvre la vente et utilise <b>« Déclarer un achat »</b> : numéro du lot et prix d'adjudication. Tu paies ce prix <b>+ 1 000 €</b>. Tu peux aussi toujours me le dire dans la conversation.</p>
-  <p class="muted">Autres ventes (Tattersalls, Goffs, Keeneland, Fasig-Tipton, Magic Millions, Inglis, Arqana 2027) : le jeu n'invente pas de catalogue. Regarde le vrai catalogue sur le site officiel, et si tu achètes un lot, ouvre la vente et déclare-le avec les informations du catalogue : prix d'adjudication + 1 000 €.</p>
+  <p>Tu achètes un lot pour de vrai ? Ouvre la vente et utilise <b>« Déclarer un achat »</b> (jusqu'à 24 h après la fin de la vacation). Tu paies le prix d'adjudication <b>+ 1 000 €</b>.</p>
+  <p class="muted">Catalogue réel dans le jeu : Vente d'Élevage Arqana. Pour les autres ventes, le jeu n'invente aucun lot : le vrai catalogue est sur le site officiel, et tu déclares ton achat avec ses informations.</p>
   <p class="small muted">Achats notés par Claude dans cette version du jeu : ${REAL.docs.length}.</p></div>
   ${list.filter(x=>hf==='all'||x.s.h===hf).map(x=>{const live=thisWeekSale(x.key);const n=Math.round((x.d-now())/(7*DAY));const w=(S.wish||[]).filter(k=>k.startsWith(x.key+'#')).length;return `<button class="card salecard ${live?'live':''}" onclick="U.sale='${x.key}';go(renderMain)"><div><span class="lbl">${live?'En cours cette semaine':n<=0?'Cette semaine':'Dans '+n+' semaine'+(n>1?'s':'')}</span><b>${x.s.n} ${x.y}</b><span class="muted"><span class="house h-${x.s.h.toLowerCase()}">${x.s.h}</span> ${fdl(x.d)} · ${x.s.t}${isReal(x.key)?' · catalogue réel':' · vrai catalogue sur le site officiel'}${w?` · ${w} dans ta liste`:''}</span></div><span class="go">›</span></button>`}).join('')}
 
@@ -439,7 +439,7 @@ function viewCatalogue(key){
     <button class="btn" onclick="declareBuy('${key}',$('#dn').value,$('#dq').value)">Ajouter à mon écurie</button></div>`:''}
   ${real?`<div class="panel"><span class="lbl" style="color:var(--gold)">Ta liste · ${(S.wish||[]).filter(k=>k.startsWith(key+'#')).length} lot(s)</span>
     <p class="small">Garde ici les lots qui t'intéressent pour les retrouver vite le jour de la vente.</p>
-    ${wt?`<button class="btn" onclick="copyWish('${key}')">Copier ma demande d'achat</button>`:''}</div>`:
+</div>`:
    !live?`<div class="panel"><p>${open?'Le catalogue est en ligne. Tu pourras acheter la semaine de la vente.':'Le catalogue sera consultable 4 semaines avant la vente.'}</p></div>`:''}
   ${open?`<div class="opts filter"><button class="opt" aria-pressed="${F==='all'}" onclick="U.lfilter='all';renderMain()">Tous</button>${real?`<button class="opt" aria-pressed="${F==='wish'}" onclick="U.lfilter='wish';renderMain()">Ma liste</button>`:''}${kinds.map(k=>`<button class="opt" aria-pressed="${F===k}" onclick="U.lfilter='${k}';renderMain()">${KINDPL[k]||KINDLAB[k]+'s'}</button>`).join('')}</div>
   ${lots.some(l=>l.day)?`<div class="opts filter days"><button class="opt" aria-pressed="${D==='all'}" onclick="U.lday='all';renderMain()">Tous les jours</button>${[['Lun','Lun. 16 · entraînement'],['Mar','Mar. 17 · yearlings & stores'],['Mer','Mer. 18 · yearlings obstacle'],['Jeu','Jeu. 19 · élevage obstacle']].map(([k,n])=>`<button class="opt" aria-pressed="${D===k}" onclick="U.lday='${k}';renderMain()">${n}</button>`).join('')}</div>`:''}
@@ -503,7 +503,7 @@ function horseFromDoc(d,kind){
 const parseEur=v=>{v=String(v||'').toLowerCase().replace(/\s|€|eur/g,'').replace(',','.');let m=1;if(/k$/.test(v)){m=1e3;v=v.slice(0,-1)}else if(/m$/.test(v)){m=1e6;v=v.slice(0,-1)}const n=parseFloat(v);return isFinite(n)?Math.round(n*m):NaN};
 function declareBuy(key,no,price){no=parseInt(no,10);const p=parseEur(price);
   const l=(ensureLots(key)||[]).find(x=>x.no===no);
-  if(!no||!l)return alertMsg(no?`Le lot ${lot3(no)} n'est pas dans le catalogue du jeu (absent ou wild card). Dis-le-moi dans la conversation.`:'Indique le numéro du lot.');
+  if(!no||!l)return alertMsg(no?`Le lot ${lot3(no)} n'est pas dans le catalogue du jeu (lot absent ou retiré de la vente).`:'Indique le numéro du lot.');
   if(l.status==='mine')return alertMsg('Ce lot est déjà dans ton écurie.');
   if(ringLate(key,no))return alertMsg(`Trop tard : un achat doit être déclaré au plus tard 24 heures après la fin de la vente (fin estimée ${hParis(saleEnd(key,no))}).`);
   if(!(p>=500))return alertMsg('Indique le prix d\'adjudication, par exemple 85000 ou 85k.');
@@ -587,10 +587,11 @@ function nextWeek(force){
   if(res.length||S.news.some(n=>n.d===addDays(now(),-7).getTime())){U.screen='results';go(render)}else go(renderMain);
 }
 function renderResults(){
-  const prev=addDays(now(),-7).getTime();const wn=S.news.filter(n=>n.d===prev);
-  app.innerHTML=`${hud()}<main class="screen">${tag('Bilan de la semaine')}<h2>Semaine du ${fd(prev)}</h2>
-  ${S.results.map((res,i)=>{const r=res.r;const mine=res.lanes.filter(f=>f.hid);return `<div class="card rescard"><div>${pill(r)} <b>${esc(r.n)}</b><br><span class="muted">${r.t} · ${discLab[r.disc]} ${r.d} m · ${r.going}</span>${mine.map(f=>`<p class="${f.pos===1?'pos':f.fell?'neg':''}"><b>${esc(f.name)}</b> : ${f.fell?'tombé':f.pos===1?'gagne !':f.pos+'e sur '+res.lanes.length}${f.prize?' · +'+eur(f.prize*.85):''}</p>${f.comment?`<p class="small quote">${esc(f.comment)}</p>`:''}<button class="link" onclick="showPerf(${i},${f.no})">Voir sa performance ›</button>`).join('')}</div><button class="btn ghost" onclick="watch(${i})">Regarder</button></div>`}).join('')}
-  <div class="panel"><span class="lbl">Nouvelles</span>${wn.map(n=>`<p class="news ${n.k}">${esc(n.t)}</p>`).join('')||'<p class="muted">Semaine calme.</p>'}</div>
+  const prev=addDays(now(),-7).getTime();const rtR=RT_ON()&&S.results.length&&S.results.every(x=>x.r&&x.r.real);const wn=rtR?[]:S.news.filter(n=>n.d===prev);
+  const days=[...new Set(S.results.map(x=>x.r.date))];
+  app.innerHTML=`${hud()}<main class="screen">${tag(rtR?(S.results.length>1?'Tes résultats':'Ton résultat'):'Bilan de la semaine')}<h2>${rtR?(days.length===1?fd(days[0],{weekday:'long',day:'numeric',month:'long'}).replace(/^./,c=>c.toUpperCase()):'Tes dernières courses'):'Semaine du '+fd(prev)}</h2>
+  ${S.results.map((res,i)=>{const r=res.r;const mine=res.lanes.filter(f=>f.hid);return `<div class="card rescard"><div>${pill(r)} <b>${esc(r.n)}</b><br><span class="muted">${rtR&&days.length>1?fd(r.date,{weekday:'short',day:'numeric',month:'short'})+' · ':''}${r.t} · ${discLab[r.disc]} ${r.d} m · ${r.going}</span>${mine.map(f=>`<p class="${f.pos===1?'pos':f.fell?'neg':''}"><b>${esc(f.name)}</b> : ${f.fell?'tombé':f.pos===1?'gagne !':f.pos+'e sur '+res.lanes.length}${f.prize?' · +'+eur(f.prize*.85):''}</p>${f.comment?`<p class="small quote">${esc(f.comment)}</p>`:''}<button class="link" onclick="showPerf(${i},${f.no})">Voir sa performance ›</button>`).join('')}</div><button class="btn ghost" onclick="watch(${i})">Regarder</button></div>`}).join('')}
+  ${rtR?'':`<div class="panel"><span class="lbl">Nouvelles</span>${wn.map(n=>`<p class="news ${n.k}">${esc(n.t)}</p>`).join('')||'<p class="muted">Semaine calme.</p>'}</div>`}
   <button class="btn big wide" onclick="U.screen='main';U.tab='home';go(render)">Continuer</button></main>`;
 }
 
