@@ -36,9 +36,12 @@ function viewTraining(){const L=S.horses.filter(h=>h.status==='training'||h.stat
     const s=skl(h);const jumpTr=t&&t.d.includes('O');const w=trialWait(h);
     return `<div class="panel trc"><div class="trh"><b onclick="openHorse(${h.id})">${esc(disp(h))}</b><span class="muted small">${t?esc(t.n):''}${h.inj?' · <span class="neg">blessé</span>':''}</span></div>
      <div class="trstats"><span>Forme <b>${Math.round(h.fit)}</b></span><span>${isFinite(h.OR)&&h.OR?'Valeur plat <b>'+kg(h.OR)+'</b>':''}${h.ORj?' · obstacle <b>'+kg(h.ORj)+'</b>':''}</span>${h.target?`<span>Objectif <b>${esc(h.target)}</b></span>`:''}</div>
-     ${h.report?`<p class="quote small">${esc(h.report)}</p>`:''}
+     ${freshReport(h)?`<p class="quote small">${esc(freshReport(h))}</p>`:''}
      <div class="trsel"><label class="f"><span>Travail</span><select onchange="trainSet(${h.id},'work',this.value)">${Object.entries(WORK).filter(([k,x])=>!x.jump||jumpTr).map(([k,x])=>`<option value="${k}" ${(h.work||'poly')===k?'selected':''}>${x.l}</option>`).join('')}</select></label>
      <label class="f"><span>Programme</span><select onchange="trainSet(${h.id},'plan',this.value)">${Object.entries(PLANS).map(([k,p])=>`<option value="${k}" ${(h.plan||'normal')===k?'selected':''}>${p.l}</option>`).join('')}</select></label></div>
      <div class="wskills">${[['Vitesse',s.V],['Tenue',s.T],...(jumpTr||s.H>0?[['Haies',s.H],['Steeple',s.S],['Cross',s.C]]:[])].map(([n,v])=>`<div class="wsk"><div class="wsk-l">${n}</div><div class="wsk-t"><div class="wsk-f" style="width:${pct(v)}%"></div></div><div class="wsk-v">${pct(v)} %</div></div>`).join('')}</div>
      ${h.trial&&h.trialT?`<p class="quote small">${esc(h.trial)}<br><span class="muted">Galop du ${new Date(h.trialT).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}</span></p>`:''}
      ${w?`<p class="small muted">Prochain galop d'essai ${RT_ON()?'dans '+Math.ceil(w/864e5)+' j':'la semaine prochaine'}.</p>`:`<button class="btn ghost" ${h.inj?'disabled':''} onclick="trainTrial(${h.id})">Galop d'essai</button>`}</div>`}).join('')}
+
+/* En temps réel, l'entraîneur donne des nouvelles chaque jour */
+function freshReport(h){try{if(RT_ON()&&h.status==='training'&&h.broken!==false&&h.trainer){const d=Math.floor(Date.now()/864e5);if(h.repDay!==d){h.repDay=d;h.report=trainerReport(h,T(h.trainer),false)}}}catch(e){}return h.report}

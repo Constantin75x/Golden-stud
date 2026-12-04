@@ -264,7 +264,7 @@ function openHorse(id){
   ${pref.length?`<div class="panel"><span class="lbl">Ce que l'on sait de lui</span><dl class="kv">${pref.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></div>`:''}
   ${h.best?`<p class="best">Meilleure perf : ${esc(h.best)}</p>`:''}
   ${h.status==='training'?`<div class="panel"><span class="lbl" style="color:var(--gold)">Entraînement</span>
-    ${h.report?`<p class="quote">${esc(h.report)}</p>`:''}
+    ${freshReport(h)?`<p class="quote">${esc(freshReport(h))}</p>`:''}
     ${workPanel(h)}
     <label class="f"><span>Objectif de saison</span><select onchange="setTarget(${h.id},this.value)"><option value="">Aucun objectif</option>${goalFeats(h).map(({f,d})=>`<option value="${esc(f.n)}" ${h.target===f.n?'selected':''}>${esc(f.n)}${(f.cty||'FR')!=='FR'?' ('+CTY[f.cty].n+')':''} · ${fd(d,{day:'numeric',month:'short',year:'numeric'})}</option>`).join('')}</select></label>
     ${h.target?`<p class="small">${targetAdvice(h)}</p>`:''}

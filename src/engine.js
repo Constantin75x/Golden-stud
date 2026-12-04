@@ -571,14 +571,47 @@ const PLANS={
  intensif:{l:'Intensif (deux travaux par semaine)',fit:15,cap:100,prog:1.35,risk:.011,d:'Progrès plus rapides, mais plus de risques de blessure.'},
 };
 function trainerReport(h,t,raced){
-  const tn=t?t.n:'L\'entraîneur';const a=ageAt(h);const lvl=h.cur+((h.id*13+S.week)%7-3);
-  if(h.inj)return `${tn} : « Il est soigné tous les jours. On reprendra doucement. »`;
-  if(raced)return `${tn} : « Il a bien récupéré de sa course. On le laisse souffler quelques jours. »`;
-  if(h.fit<60)return `${tn} : « Il manque encore de condition. Il lui faut du travail avant de courir. »`;
-  if(h.plan==='intensif'&&h.g.sound<.6)return `${tn} : « Il encaisse le travail, mais je le trouve un peu juste aux membres. Je lèverais le pied. »`;
-  if(!h.runs&&h.wk>=6)return `${tn} : « Prêt à débuter. Je le vois au niveau ${levelLabel(lvl).toLowerCase()}, plutôt sur ${Math.round(h.g.dist*Math.exp(((h.id%5)-2)*.04)/100)*100} m. »`;
-  if(h.fit>=92)return `${tn} : « Il est affûté, prêt à courir. ${pick(['Il a très bien galopé mardi.','Il a fait un bon travail sur la piste des Aigles.','Il respire bien, on peut y aller.'])} »`;
-  return `${tn} : « Il progresse${h.fit>=80?', encore une petite semaine et il sera prêt':''}. »`;
+  const tn=t?t.n:'L\'entraîneur';
+  /* Tirage propre au cheval et au jour : le rapport change chaque jour (temps réel) ou chaque semaine (mode rapide) */
+  const day=(typeof RT_ON==='function'&&RT_ON())?Math.floor(Date.now()/864e5):S.week*7;let sd=(h.id*7919+day*104729)%2147483647||1;
+  const R=()=>(sd=(sd*16807)%2147483647)/2147483647;const P=a=>a[Math.floor(R()*a.length)];
+  const mo=new Date(Date.now()).getUTCMonth();const winter=mo<=1||mo===11;const jump=h.g.jump>.6&&h.school>=4;
+  const w=h.work||'poly';const sk=typeof skl==='function'?skl(h):{};const prev=h.lastSkl||{};const up=k=>(sk[k]||0)-(prev[k]||0)>.015;
+  if(h.inj)return `${tn} : « ${P(['Il est soigné tous les jours','Le vétérinaire passe deux fois par semaine','On le soigne au box et à la main'])}. ${P(['On reprendra doucement, sans rien brusquer.','Il marche au pas en main, c\'est la première étape.','Pas question de le presser : on veut le retrouver à 100 %.'])} »`;
+  if(raced)return `${tn} : « ${P(['Il a bien récupéré de sa course','Il est rentré de sa course en bon état','Il a mangé toute sa ration dès le soir de la course'])}. ${P(['On le laisse souffler quelques jours, au pas et au paddock.','Petite semaine tranquille avant de reprendre le travail.','Quelques jours de détente, puis on refait le point.'])} »`;
+  const L=[];
+  // 1. Condition
+  const f=h.fit;
+  L.push(f<55?P(['Il manque encore beaucoup de condition','Il est loin d\'être prêt, il a besoin de travail','Il est encore rond, il faut du fond'])
+   :f<70?P(['La condition vient doucement','Il prend de la condition semaine après semaine','Il commence à se muscler'])
+   :f<85?P(['Il est en bonne voie','Il a pris un bon niveau de condition','Il est presque à point'])
+   :f<92?P(['Encore une petite semaine et il sera prêt','Il sera prêt à courir très bientôt','Encore un ou deux bons galops et il sera prêt'])
+   :P(['Il est affûté, prêt à courir','Il est au top de sa forme','On peut l\'engager quand tu veux, il est prêt']));
+  // 2. Le travail de la semaine, selon le programme choisi
+  const surf=winter?P(['sur la piste en sable fibré','sur le sable','sur la piste en sable']):P(['sur l\'herbe','sur la piste en gazon','sur le sable puis sur l\'herbe']);
+  const WK={poly:[`Il a fait deux canters ${surf} et un travail en double avec un compagnon`,`Cette semaine : canters, un travail sur 1 600 m et des promenades en forêt`,`Travail varié : canter le matin, trotting dans les allées, un galop ${surf}`],
+    vitesse:[`Il a fait deux accélérations sur 800 m ${surf}`,`Travail de vitesse : départs en ligne et finish sur 600 m`,`Il a galopé derrière le leader puis l\'a débordé sur la fin`],
+    tenue:[`Longs canters de 2 400 m pour le fond`,`Il a fait un long travail ${surf}, il a fini en soufflant peu`,`Deux remontées de côte et un canter de 3 000 m`],
+    haies:[`Il a sauté une série de haies à l\'entraînement`,`Séance de saut sur les haies avec un vieux cheval pour le guider`,`Il a fait un travail en ligne droite puis quatre haies à bonne allure`],
+    steeple:[`Séance sur les gros obstacles : rivière et bull-finch`,`Il a sauté le open-ditch et la haie de steeple avec un compagnon`,`Travail de saut sur les obstacles fixes, au petit galop`],
+    cross:[`Sortie sur le parcours de cross : talus et banquettes`,`Il a travaillé les changements de terrain et les montées`,`Travail en extérieur, sur les talus et le parcours de cross`]};
+  L.push(P(WK[w]||WK.poly));
+  if(winter&&R()<.35)L.push(P(['Avec la pluie, on préserve l\'herbe et on travaille sur le sable','Le terrain est lourd en ce moment, on adapte le travail','Il fait froid le matin, on prend le temps de bien l\'échauffer']));
+  // 3. Ce qui progresse
+  if(w==='haies'&&up('H')||w==='steeple'&&up('S')||w==='cross'&&up('C'))L.push(P(['Il saute de mieux en mieux','Son saut s\'améliore à chaque séance','Il prend confiance sur les obstacles']));
+  else if(w==='vitesse'&&up('V'))L.push(P(['Il a gagné en vitesse','Il est plus vif au départ','Son accélération s\'améliore']));
+  else if(w==='tenue'&&up('T'))L.push(P(['Il a plus de fond qu\'avant','Il tient mieux la distance','Il finit ses galops beaucoup plus frais']));
+  else if(jump&&w!=='haies'&&w!=='steeple'&&w!=='cross'&&R()<.4)L.push('Si on vise l\'obstacle, il faudra reprendre le travail de saut');
+  // 4. Caractère et physique, quand on le connaît
+  if(h.plan==='intensif'&&h.g.sound<.6)L.push('Il encaisse le travail, mais je le trouve un peu juste aux membres : je lèverais le pied');
+  else if(R()<.45)L.push(P(h.g.mental>.7?['Il a un très bon mental, il est sérieux le matin','Rien ne le perturbe, c\'est un vrai pro','Il est calme et appliqué']
+    :h.g.mental<.45?['Il est encore un peu chaud le matin, on le fait travailler en tête','Il tire un peu, on le canalise','Il est nerveux, on le sort au calme avant les autres']
+    :['Il est sérieux à l\'entraînement','Il travaille bien, sans faire d\'histoires','Il a bon appétit et le poil brillant']));
+  // 5. Débutant ou objectif
+  if(!h.runs&&f>=85)L.push(`Il est prêt à débuter, plutôt sur ${(Math.round(h.g.dist*Math.exp(((h.id%5)-2)*.04)/100)*100).toLocaleString('fr-FR')} m`);
+  if(h.target){try{const tg=goalFeats(h,true).find(x=>x.f.n===h.target);if(tg){const wk=Math.round((+tg.d-Date.now())/(7*864e5));if(wk>0)L.push(wk<=3?`Le ${h.target}, c\'est dans ${wk} semaine${wk>1?'s':''} : on affine`:wk<=10?`On prépare le ${h.target} tranquillement, il reste ${wk} semaines`:`Le ${h.target} est encore loin : on construit petit à petit`)}}catch(x){}}
+  h.lastSkl={...sk};
+  return `${tn} : « ${L.map(s=>s.replace(/[.\s]+$/,'')).join('. ')}. »`;
 }
 /* Galop d'essai : un tous les 3 jours (vrais jours en mode temps réel), une fois par semaine en mode rapide */
 const TRIAL_MS=3*864e5;
