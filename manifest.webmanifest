@@ -2,7 +2,7 @@
  "name": "Casaque d'Or",
  "short_name": "Casaque d'Or",
  "description": "Simulation d'écurie et de haras de pur-sang, plat et obstacle.",
- "start_url": "./index.html",
+ "start_url": "./",
  "scope": "./",
  "display": "standalone",
  "orientation": "any",

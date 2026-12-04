@@ -2305,6 +2305,18 @@ function render(){cancelAnimationFrame(raf);({title:renderTitle,setup:renderSetu
 function hud(){return `<header class="hud"><button class="who" onclick="openMenu()" aria-label="Menu">${silkSVG(S.silk,28)}<span>${esc(S.stable)}</span></button><span class="chip">${fd(RT_ON()?Math.max(realToday(),now().getTime()):now(),{day:'numeric',month:'short',year:'numeric'})}</span><span class="chip cash ${S.cash<0?'neg':''}">${keur(S.cash)}</span></header>`}
 
 /* ---------- Titre ---------- */
+/* Installation sur le téléphone (pour les joueurs qui ouvrent le lien dans le navigateur) */
+const GAME_URL='https://constantin75x.github.io/Golden-stud/';
+const isStandalone=()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}};
+let _bip=null;try{addEventListener('beforeinstallprompt',e=>{e.preventDefault();_bip=e})}catch(e){}
+function openInstall(){const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+  openSheet(`${tag('Installer')}<h2>Casaque d'Or sur ton téléphone</h2>
+  ${_bip?`<button class="btn" onclick="_bip.prompt();_bip.userChoice.finally(()=>{_bip=null;closeSheet()})">Installer maintenant</button>`:''}
+  <div class="panel"><span class="lbl">${ios?'iPhone':'iPhone (Safari)'}</span><p class="small">1. Ouvre ce lien dans <b>Safari</b>.<br>2. Touche le bouton <b>Partager</b> (le carré avec une flèche vers le haut).<br>3. Choisis <b>« Sur l'écran d'accueil »</b>, puis <b>Ajouter</b>.</p></div>
+  <div class="panel"><span class="lbl">Android (Chrome)</span><p class="small">1. Ouvre ce lien dans <b>Chrome</b>.<br>2. Touche le menu <b>⋮</b> en haut à droite.<br>3. Choisis <b>« Installer l'application »</b> ou <b>« Ajouter à l'écran d'accueil »</b>.</p></div>
+  <p class="small muted">L'icône Casaque d'Or apparaît avec tes applis. Le jeu se met à jour tout seul, et ta partie reste enregistrée sur ton téléphone.</p>`)}
+function shareGame(){const d={title:"Casaque d'Or",text:"Viens jouer à Casaque d'Or : vraies courses, vraies ventes, ton écurie.",url:GAME_URL};
+  if(navigator.share)navigator.share(d).catch(()=>{});else{try{navigator.clipboard.writeText(GAME_URL);alertMsg('Lien copié : '+GAME_URL)}catch(e){alertMsg(GAME_URL)}}}
 function renderTitle(){
   const saved=load();
   app.innerHTML=`<div class="screen title2">
@@ -2315,6 +2327,7 @@ function renderTitle(){
     <div class="t2act">
       ${saved?`<button class="btn big" onclick="resume()">Continuer</button>`:''}
       <button class="btn big ${saved?'ghost':''}" onclick="U.screen='setup';go(render)">Nouvelle partie</button>
+      ${isStandalone()?'':`<button class="link" onclick="openInstall()">Installer l'appli sur mon téléphone</button>`}
     </div></div>`;
 }
 function resume(){S=load();U.screen='main';U.tab='home';if(S.rt===undefined)S.rt=true;migrateProgram();anchorOld();fixBreaking();fixAutumn();fixElevage();fixFarmName();(S.races||[]).forEach(r=>{if(r.real&&r.n&&!/[a-z]/.test(r.n))r.n=titleName(r.n)});applyPleines();applyValeurs();save();applyReal();rtTick(true)}
@@ -2950,6 +2963,7 @@ function openMenu(){openSheet(`<h2>Menu</h2><div class="sh-head">${silkSVG(S.sil
   <button class="btn ghost" onclick="closeSheet(true);renderStudio()">Modifier ma casaque</button>
   <button class="btn ghost" onclick="closeSheet(true);U.screen='title';go(render)">Écran titre</button>
   <button class="btn ghost" onclick="S.rt=!RT_ON();if(S.rt){S.rtInit=0;refreshRealWeek()}else{S.races=buildProgram()}save();closeSheet(true);renderMain()">Courses : ${RT_ON()?'vraies courses en temps réel ✓ (passer en mode rapide)':'mode rapide (passer aux vraies courses en temps réel)'}</button>
+  <button class="btn ghost" onclick="shareGame()">Partager le jeu à un ami</button>
   <button class="btn ghost" onclick="openTransfer()">Transférer ma partie</button>
   <button class="link" onclick="openSheet(creditsHTML())">Crédits photos</button>
   <button class="btn ghost" onclick="confirmBox('Effacer cette partie et recommencer ?','Effacer',()=>{try{localStorage.removeItem(SAVE)}catch(e){};S=null;closeSheet(true);U.screen='title';go(render)})">Nouvelle partie</button>
