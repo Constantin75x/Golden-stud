@@ -167,6 +167,7 @@ function viewHome(){
   const sales=salesAround().slice(0,3);
   const todo=[];
   S.horses.forEach(h=>{
+    if(pedNeeded(h))todo.push([`Complète les origines et le modèle de ${disp(h)} (d'après sa fiche de vente).`,`openPed(${h.id})`]);
     if(h.status==='training'&&!h.trainer)todo.push([`${disp(h)} n'a pas d'entraîneur.`,`openHorse(${h.id})`]);
     if(h.status==='haras'&&ageAt(h)>=1&&!h.name)todo.push([`Baptise ${disp(h)} avant son entrée à l'entraînement.`,`openHorse(${h.id})`]);
     if(h.status==='haras'&&(ageAt(h)>=2||(ageAt(h)===1&&sun.getUTCMonth()>=6))&&h.name)todo.push([`${h.name} peut partir à l'entraînement.`,`openHorse(${h.id})`]);
@@ -258,6 +259,7 @@ function openHorse(id){
   const perfs=h.perfs.length?`<div class="tbl"><table><tr><th>Date</th><th>Course</th><th>Pl.</th></tr>${h.perfs.slice(0,15).map(p=>`<tr><td class="r">${fd(p.d,{day:'numeric',month:'short',year:'2-digit'})}</td><td>${esc(p.n)}<br><small class="muted">${p.t} · ${discLab[p.disc]} ${p.dist} m · ${p.going}${p.jk?' · '+esc(p.jk):''}</small></td><td class="n ${p.pos===1?'pos':''}">${p.pos==='T'?'T':p.pos+'/'+p.of}</td></tr>${p.com&&p===h.perfs[0]?`<tr><td></td><td colspan="2" class="small quote">${esc(p.com)}</td></tr>`:''}`).join('')}</table></div>`:`<p class="muted">${h.simulated?'Historique simulé avant achat : '+h.runs+' courses, '+h.wins+' victoires.':'Inédit.'}</p>`;
   openSheet(`<div class="portrait">${horsePhoto(Object.assign(horseLook(h),{foal:ageAt(h)<=1,rug:h.status==='training'?S.silk:null}),{w:340,seed:h.id})}<div class="pt-name">${silkSVG(S.silk,34)}<div><h2>${esc(disp(h))}</h2><p>${ageTxt(h)} · ${sexTxt(h)} ${coatTxt(h)} · ${STATUS[h.status]||''}</p></div></div></div>
   <div class="actbar">${h.status!=='stallion'?`<button class="btn" onclick="document.getElementById('sellblk').scrollIntoView({behavior:'smooth'})">Vendre</button>`:''}${breedBtn(h)}${h.status==='training'?`<button class="btn ghost" onclick="closeSheet(true);U.tab='races';U.rfilter='me';go(renderMain)">Engager</button>`:''}</div>
+  ${pedPanel(h)}
   <div class="panel"><dl class="kv"><dt>Père</dt><dd>${h.sire?esc(h.sire):'<span class="muted">voir sa fiche France Galop</span>'}</dd><dt>Mère</dt><dd>${h.dam?esc(h.dam):'<span class="muted">voir sa fiche France Galop</span>'}</dd><dt>Robe</dt><dd>${coatTxt(h)}${marksTxt(h)}${coatDNA(h)}</dd><dt>Origine</dt><dd>${esc(h.origin)}${h.price?' · '+eur(h.price):''}</dd>${h.homebred?'<dt>Éleveur</dt><dd>Toi (primes à l\'éleveur)</dd>':''}${h.preg?`<dt>Pleine de</dt><dd>${esc(h.preg.sire)} · naissance vers le ${fd(h.preg.due)}</dd>`:''}</dl></div>
   <div class="stats"><div class="stat"><span>Valeur plat</span><b>${kg(h.OR)}</b></div><div class="stat"><span>Valeur obstacle</span><b>${kg(h.ORj)}</b></div><div class="stat"><span>Forme</span><b>${Math.round(h.fit)}</b><div class="gauge"><i class="${h.fit<50?'low':''}" style="width:${h.fit}%"></i></div></div>
   <div class="stat"><span>Courses · victoires</span><b>${h.runs} · ${h.wins}</b></div><div class="stat"><span>Gains</span><b>${keur(h.earn)}</b></div><div class="stat"><span>Valeur estimée</span><b>${keur(mkt(h))}</b></div></div>${h.anchor?`<p class="small muted buyv">Acheté ${eur(h.anchor.v)} · ${buyVerdict(h)}</p>`:''}
@@ -499,6 +501,7 @@ function buyLot(l,label){const h=l.h;h.price=l.price;const prevStatus=l.status==
   news(`Achat : ${disp(h)}${h.name?` (${h.sire} × ${h.dam})`:''} pour ${eur(l.price)}.`,'sale');
   return h;}
 function afterBuy(h){
+  if(pedNeeded(h)){openPed(h.id);return}
   if(h.status==='repos')openSheet(`${tag('Achat')}<h2>${esc(disp(h))} est à toi</h2><div class="panel"><span class="lbl">Confier ${esc(disp(h))} à un entraîneur</span>${trainerSelect(h,'trs')}<button class="btn" onclick="setTrainer(${h.id})">Valider</button></div>`);
   else{closeSheet(true);renderMain();alertMsg(`${disp(h)} rejoint ton ${h.status==='broodmare'?'haras':'écurie'}.`)}
 }
