@@ -23,7 +23,7 @@ const PLEINES=[
 const VALEURS=[
  {lot:'autumn-2026-495',valeur:50000,pot:95,pourquoi:"Fils de Doctor Dino, l'un des meilleurs étalons d'obstacle (père de State Man, Sceau Royal, Docteur de Ballon) : à 15 000 €, c'est une bonne affaire."},
  {lot:'autumn-2026-565',valeur:65000,pot:98,pourquoi:"Propre frère de Sundays Child (gagnante du Prix La Périchole, Gr.3, en 2026) par Doctor Dino. Famille d'obstacle de premier plan : Ches Demonmirail (Grande Steeple-Chase d'Europa, Gr.1), Victrix du Mesnil (2e du Ferdinand Dufaure, Gr.1), Ladyville, Happy Monarch, Dream Wish. Modèle bai, long, bien équilibré, bonne arrière-main."},
- {lot:'autumn-2026-714',valeur:45000,pot:92,pourquoi:"Gagnante en obstacle, pleine de Masked Marvel. Sa mère a donné Mombasa (Listed) ; sa 2e mère Monika (Listed) a produit Moises Has (Prix Renaud du Vivier, Gr.1) et Mocalacato Has (Listed, placé de Gr.2) : une très bonne famille d'AQPS d'obstacle pour l'élevage."},
+ {lot:'autumn-2026-714',valeur:85000,pot:95,pourquoi:"Gagnante en obstacle, pleine de Masked Marvel. Sa mère a donné Mombasa (Listed) ; sa 2e mère Monika (Listed) a produit Moises Has (Prix Renaud du Vivier, Gr.1) et Mocalacato Has (Listed, placé de Gr.2) : une très bonne famille d'AQPS d'obstacle pour l'élevage."},
 ];
 
 /* ===================== SUIVI EN VRAI (noté par Claude) =====================
