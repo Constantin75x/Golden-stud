@@ -23,8 +23,12 @@ function amValue(I){const J_=I.disc!=='P';const a=I.born?curY()-I.born:J_?6:4;
   let v=J_?6000*Math.exp((I.lvl-66)/10):4000*Math.exp((I.lvl-60)/9.5);
   if(J_)v*=a<=5?1.1:a<=8?1:a<=10?.65:.35;else v*=a<=3?1.15:a===4?1:a===5?.8:Math.max(.25,.6*Math.pow(.85,a-6));
   if(!J_&&I.sex==='F')v*=1.15;if(!J_&&I.sex==='H')v*=.85;return nice(Math.max(3000,v))}
-/* Ce que le propriétaire attend vraiment (inconnu du joueur) : un multiple de la valeur */
-function amAsk(I){let a=1+amHash(amKey(I.name))%40/100;if(I.crack)a+=.5;else if(I.lvl>=(I.disc==='P'?105:110))a+=.3;return a}
+/* Ce que le propriétaire attend vraiment (secret) : il peut sous-estimer son cheval… ou en demander bien trop */
+function amAsk(I){const k=amKey(I.name);const u=(amHash(k)%1000)/1000,v=(amHash(k+'#')%1000)/1000;
+  const z=Math.sqrt(-2*Math.log(Math.max(1e-6,u)))*Math.cos(2*Math.PI*v); // tirage normal propre au cheval
+  let f=Math.exp(.05+.42*z);if(I.crack)f*=1.6;else if(I.lvl>=(I.disc==='P'?105:110))f*=1.3;return clamp(f,.4,3.5)}
+const amPrice=I=>nice(amValue(I)*amAsk(I));
+const amAsking=I=>nice(amPrice(I)*(1.08+(amHash(amKey(I.name)+'p')%15)/100));
 const amOffers=()=>S.amiable||(S.amiable={});
 function viewAmiable(){const q=U.amq||'';const res=q.length>=2?amSearch(q):[];const O=amOffers();
   const mine=Object.entries(O).filter(([k,o])=>o.status==='counter'||o.status==='refused'&&Date.now()-o.t<7*864e5).slice(-6);
@@ -39,14 +43,14 @@ function amSearch(q){const k=amKey(q);const out=new Map();const add=n=>{const kk
 function openAmiable(name){const I=amInfo(name);if(!I)return alertMsg('Le jeu ne connaît pas encore ce cheval : il apparaîtra dès qu\'il sera au départ d\'une course suivie.');
   const v=amValue(I);const o=amOffers()[amKey(I.name)];const wait=o&&o.status==='refused'&&Date.now()-o.t<864e5;
   openSheet(`${tag('Achat à l\'amiable')}<h2>${esc(I.name)}</h2>
-  <div class="kpis"><div><span>Discipline</span><b>${discLab[I.disc]||'Plat'}</b></div><div><span>Âge</span><b>${I.born?(curY()-I.born)+' ans':'non publié'}</b></div><div><span>Valeur estimée</span><b>${eur(v)}</b></div></div>
+  <div class="kpis"><div><span>Discipline</span><b>${discLab[I.disc]||'Plat'}</b></div><div><span>Âge</span><b>${I.born?(curY()-I.born)+' ans':'non publié'}</b></div><div><span>Prix demandé</span><b>≈ ${eur(amAsking(I))}</b></div></div>
   <div class="panel"><dl class="kv">${I.note?`<dt>Palmarès</dt><dd>${esc(I.note)}</dd>`:''}${I.trainer?`<dt>Entraîneur</dt><dd>${esc(I.trainer)}</dd>`:''}${I.last?`<dt>Dernière course</dt><dd>${esc(titleName(I.last.n))} · ${esc(I.last.t)} · ${fd(Date.parse(I.last.d),{day:'numeric',month:'short'})}</dd>`:''}<dt>Niveau estimé</dt><dd>${levelLabel(I.lvl)}</dd><dt>Sexe</dt><dd>${I.sex==='F'?'femelle':I.sex==='H'?'hongre':I.sex==='M'?'mâle':'non publié'}</dd></dl>
-  <p class="small muted">Valeur estimée par le jeu d'après son niveau en course, son âge et sa discipline. Son propriétaire peut en demander plus, surtout pour un très bon cheval.</p></div>
+  <p class="small muted">Le prix demandé, c'est ce que veut son propriétaire, pas ce que le cheval vaut vraiment : il peut être bien en dessous ou bien au-dessus. Négocie : il descendra peut-être un peu. Sa vraie valeur, tu la découvriras en le faisant travailler et courir.</p></div>
   ${o&&o.status==='counter'?`<div class="panel"><span class="lbl" style="color:var(--gold)">Contre-offre du propriétaire</span><p>Il accepte de vendre pour <b>${eur(o.counter)}</b>.</p><button class="btn" onclick="amBuy('${esc(I.name.replace(/'/g,"\\'"))}',${o.counter})" ${canPay(o.counter)?'':'disabled'}>Accepter · ${eur(o.counter)}</button></div>`:''}
   ${wait?`<p class="warnbox">Le propriétaire a refusé ton offre de ${eur(o.offer)}. Tu pourras en refaire une demain.</p>`:
   `<div class="panel"><label class="f"><span>Ton offre (en euros)</span><input id="amoff" inputmode="numeric" placeholder="ex. 25 000" value="${o&&o.offer?o.offer:''}"></label><button class="btn" onclick="amOffer('${esc(I.name.replace(/'/g,"\\'"))}',parseEur(document.getElementById('amoff').value))">Envoyer l'offre</button><p class="small muted">Une offre par jour et par cheval.</p></div>`}`)}
 function amOffer(name,p){const I=amInfo(name);{const o=I&&amOffers()[amKey(I.name)];if(o&&o.status==='refused'&&Date.now()-o.t<864e5)return alertMsg('Le propriétaire a déjà refusé une offre aujourd\'hui. Réessaie demain.')}if(!I||!p||p<1000)return alertMsg('Entre un montant.');if(!canPay(p))return alertMsg(payMsg(p));
-  const v=amValue(I);const thr=amAsk(I)*(1+(amHash(amKey(I.name)+new Date().toDateString())%11-5)/100);const r=p/v;const k=amKey(I.name);const O=amOffers();
+  const v=amPrice(I);const thr=1+(amHash(amKey(I.name)+new Date().toDateString())%11-5)/100;const r=p/v;const k=amKey(I.name);const O=amOffers();
   if(r>=thr){O[k]={name:I.name,offer:p,counter:p,status:'counter',t:Date.now()};save();return amBuy(I.name,p,true)}
   if(r>=thr*.85){O[k]={name:I.name,offer:p,counter:nice(v*thr),status:'counter',t:Date.now()};save();news(`${I.name} : son propriétaire refuse ${eur(p)} mais propose ${eur(O[k].counter)}.`,'sale');return openAmiable(I.name)}
   O[k]={name:I.name,offer:p,status:'refused',t:Date.now()};save();news(`${I.name} : offre de ${eur(p)} refusée par son propriétaire.`,'sale');openAmiable(I.name)}
@@ -62,6 +66,6 @@ function amConfirm(name,p,sx,born){const I=amInfo(name);if(!I)return;const y=cur
   const J_=I.disc!=='P';const sire=Object.keys(SIRE).find(s=>J_?sireJ(s)>=.6:sireJ(s)<.4)||Object.keys(SIRE)[0];
   const g=makeGenes(sire,80,J_?2400:2000,J_?.75:.2);g.pot=Math.max(I.lvl+rand(0,3),I.lvl+1);if(J_)g.jump=Math.max(g.jump,.75);
   const h=newHorse({name:I.name,sex:sx,born,sire:'',dam:'',g,origin:`Achat à l'amiable${I.trainer?' · ex-'+I.trainer:''}`,status:'repos',price:p,broken:true});
-  h.cur=I.lvl;if(J_){h.ORj=Math.round(I.lvl);h.school=6}else h.OR=Math.round(I.lvl);h.histUnknown=!I.note;if(I.note)h.realNote=I.note;h.pedUnknown=true;
+  h.anchor={v:p,d:sunday().getTime(),z:clamp(Math.log(amValue(I)/p)/zK(p),-3,3)}; /* sa vraie valeur se révèle peu à peu : au-dessus ou en dessous du prix payé */h.cur=I.lvl;if(J_){h.ORj=Math.round(I.lvl);h.school=6}else h.OR=Math.round(I.lvl);h.histUnknown=!I.note;if(I.note)h.realNote=I.note;h.pedUnknown=true;
   ensureTraits(h);S.horses.push(h);addLog(`Achat à l'amiable · ${I.name}`,-p,'achats');delete amOffers()[amKey(I.name)];
   news(`Tu as acheté ${I.name} à l'amiable pour ${eur(p)}. Choisis-lui un entraîneur.`,'sale');save();closeSheet();renderMain();alertMsg(`${I.name} est à toi ! Il t'attend dans ton écurie : choisis-lui un entraîneur.`)}

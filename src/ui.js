@@ -312,8 +312,10 @@ function retire(id){const h=H(id);const a=ageAt(h);
 function setFee(id){const h=H(id);h.fee=Math.max(500,Math.round(+$('#sfee').value||h.fee));save();openHorse(id)}
 function consign(id){const h=H(id);h.forSale={key:$('#sk').value,reserve:Math.max(0,+$('#rsv').value||0)};S.entries=S.entries.filter(e=>e.hid!==id);news(`${disp(h)} est inscrit à la ${saleInfo(h.forSale.key).s.n}.`);save();openHorse(id)}
 function unconsign(id){H(id).forSale=null;save();openHorse(id)}
-function privateSale(id){const h=H(id);const offer=nice(mkt(h)*rand(.62,.82));
-  confirmBox(`Un acheteur propose <b>${eur(offer)}</b> pour ${esc(disp(h))}, à régler tout de suite.`,'Accepter l\'offre',()=>{addLog(`Vente à l'amiable de ${disp(h)}`,offer,'ventes');news(`${disp(h)} vendu${fe(h)} à l'amiable ${eur(offer)}.`,'sale');removeHorse(h,'Vendu à l\'amiable '+eur(offer));save();closeSheet();renderMain()})}
+function privateSale(id){const h=H(id);const day=Math.floor(Date.now()/864e5);
+  if(!h.pOffer||h.pOffer.day!==day){const z=gauss();h.pOffer={day,p:nice(mkt(h)*clamp(Math.exp(-.12+.38*z),.35,2.2))};save()}
+  const offer=h.pOffer.p;
+  confirmBox(`Un acheteur propose <b>${eur(offer)}</b> pour ${esc(disp(h))}, à régler tout de suite.<br><span class="small muted">Une seule offre par jour : si tu refuses, un autre acheteur se manifestera demain, plus ou moins généreux.</span>`,'Accepter l\'offre',()=>{addLog(`Vente à l'amiable de ${disp(h)}`,offer,'ventes');news(`${disp(h)} vendu${fe(h)} à l'amiable ${eur(offer)}.`,'sale');removeHorse(h,'Vendu à l\'amiable '+eur(offer));save();closeSheet();renderMain()})}
 
 /* ---------- Courses ---------- */
 function viewRaces(){
