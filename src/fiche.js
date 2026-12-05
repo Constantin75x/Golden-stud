@@ -26,13 +26,16 @@ async function readFiche(id,files){const h=H(id);const st=document.getElementByI
 Lis tout ce qui est visible : performances du cheval, de sa mère, produits de la mère (frères et sœurs), 2e et 3e mères, black type (Groupe, Listed), et sur la photo le modèle (aplombs, épaule, dos, arrière-main, ossature). N'invente rien : ce qui n'est pas visible vaut null.
 Réponds UNIQUEMENT avec un objet JSON : {"dam":0-5|null (performances de ${h.status==='broodmare'||h.bmare?'la jument elle-même':'la mère'} : 0 inédite/jamais placée, 1 placée, 2 gagnante, 3 placée de Listed ou de Groupe, 4 gagnante de Listed ou Groupe 3, 5 gagnante de Groupe 1 ou 2),"prod":0-4|null (meilleur produit de la mère : 0 aucun gagnant, 1 gagnants, 2 gagnant de Listed ou placé de Groupe, 3 gagnant de Groupe, 4 gagnant de Groupe 1),"fam":0-2|null (famille proche : 0 pas de black type, 1 black type Listed/Groupe 3, 2 gagnants de Groupe 1 ou 2),"mod":0-3|null (modèle sur la photo : 0 faible, 1 correct, 2 bon, 3 très bon ; null sans photo),"born":année ou null,"pleine":"étalon dont elle est pleine" ou null,"resume":"3 phrases en français : ce qui compte dans ce pedigree et ce modèle","items":[["Mère","…"],["Meilleur frère ou sœur","…"],["Famille","…"],["Modèle","…"]]}`;
     const r=await s.json?await s.json(q,{images:imgs,modelTier:'default'}):JSON.parse((await s(q,{images:imgs,modelTier:'default'})).text.match(/\{[\s\S]*\}/)[0]);
-    applyFiche(h,r||{});say('');closeSheet();renderMain();openHorse(h.id);alertMsg('Fiche lue : le jeu a mis à jour son évaluation.')}
+    const v0=Math.round(mkt(h));applyFiche(h,r||{});const v1=Math.round(mkt(h));say('');closeSheet();renderMain();openHorse(h.id);alertMsg(`Fiche lue. Valeur estimée : ${eur(nice(v0))} → ${eur(nice(v1))}.`)}
   catch(e){say('');alertMsg(e&&e.code==='rate_limited'?'Trop de lectures d\'un coup : réessaie dans un moment.':e&&e.code==='not_granted'?'Lecture refusée : autorise Claude à lire la capture pour l\'utiliser.':'Impossible de lire cette capture. Essaie avec une image plus nette de la page pedigree.')}}
 function applyFiche(h,r){const sc=p=>{let s=0;for(const k in FW){const v=p&&p[k];if(v!=null&&FW[k][v]!=null)s+=FW[k][v]}return s};
   const old=h.fiche?sc(h.fiche.sc):0;const p={dam:r.dam,prod:r.prod,fam:r.fam,mod:r.mod};const d=sc(p)-old;
   h.g.pot=clamp(h.g.pot+d*.55,40,128);h.dqn=(h.dqn||0)+d*.8;
+  if(h.anchor)h.anchor.pf=clamp((h.anchor.pf||1)*Math.exp(d*.05),.4,2.5); /* la valeur bouge tout de suite selon la fiche */
   if(r.mod!=null&&(!h.fiche||h.fiche.sc.mod==null))h.g.sound=clamp(h.g.sound+[-.06,0,.03,.06][r.mod]||0,.2,1);
   if(r.born&&h.ageEst&&r.born>1990&&r.born<=curY()){h.born=r.born;h.ageEst=false}
   if(r.pleine&&h.status==='broodmare'&&!h.preg&&typeof setPreg==='function'){try{h.preg={sire:titleName(r.pleine),due:addDays(mkD(curY()+1,1,1),60).getTime()}}catch(e){}}
   const items=Array.isArray(r.items)?r.items.filter(x=>Array.isArray(x)&&x.length===2&&x[1]&&x[1]!=='…').map(x=>[String(x[0]).slice(0,40),String(x[1]).slice(0,200)]):[];
-  h.fiche={sc:p,resume:String(r.resume||'').slice(0,600),items,t:Date.now()};save()}
+  h.fiche={pv:1,sc:p,resume:String(r.resume||'').slice(0,600),items,t:Date.now()};save()}
+
+function fixFicheValue(){(S.horses||[]).forEach(h=>{if(h.fiche&&h.anchor&&!h.fiche.pv){let s=0;for(const k in FW){const v=h.fiche.sc&&h.fiche.sc[k];if(v!=null&&FW[k][v]!=null)s+=FW[k][v]}h.anchor.pf=clamp((h.anchor.pf||1)*Math.exp(s*.05),.4,2.5);h.fiche.pv=1}})}

@@ -90,7 +90,7 @@ function mkt(h,d){const m=mktModel(h,d);if(!h||!h.anchor||h.status==='lot')retur
   const runs=(h.runs||0)+(h.jruns||0);if(A.r0==null)A.r0=runs;if(A.z==null)A.z=buyZ(h,A.v);
   const weeks=Math.max(0,((d||sunday())-A.d)/(7*DAY));const rev=1-Math.exp(-weeks/16); // le travail du matin révèle peu à peu si l'achat était bon
   const w=Math.exp(-weeks/78)*Math.pow(.6,Math.max(0,runs-A.r0)); // chaque course courue pour toi compte plus que le prix payé
-  return w*(A.vr||A.v*Math.exp(zK(A.v)*A.z*rev))*(ageAt(h,d)<=1&&typeof farmBonus==='function'?farmBonus(h):1)+(1-w)*m}
+  return w*(A.vr||A.v*Math.exp(zK(A.v)*A.z*rev))*(A.pf||1)*(ageAt(h,d)<=1&&typeof farmBonus==='function'?farmBonus(h):1)+(1-w)*m}
 /* Bonne affaire ou payé trop cher ? Comparé au potentiel caché attendu pour ce prix, plus une part de chance. Reste secret. */
 function buyZ(h,price){const exp=91.5+4*Math.log(Math.max(2000,price)/40000);let z=.7*((h.g.pot-exp)/8)+.55*gauss();if(Math.random()<.05)z+=1.6; // de temps en temps, une vraie pépite
   return clamp(z,-2.3,2.9)}
