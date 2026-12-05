@@ -506,6 +506,7 @@ function pruneLots(force){Object.keys(S.lots||{}).forEach(k=>{const si=saleInfo(
 const fe=h=>h&&(h.sex==='F'||h.sex==='J')?'e':'';
 const isRealKey=k=>REAL_KEYS.includes(k);
 function advanceWeek(){
+  if(S.over)return;
   const results=[];
   pruneLots();
   S.races.forEach(r=>{if(S.entries.some(e=>e.rid===r.id)){const res=runRace(r);applyResult(res);results.push(res)}});
@@ -560,6 +561,7 @@ function advanceWeek(){
   Object.keys(S.lots).forEach(k=>{if(!REAL_KEYS.includes(k)&&saleInfo(k).d<addDays(now(),-8))delete S.lots[k]});
   genWeek();
   S.results=[...(S.doneRes||[]),...results];S.doneRes=[];S.week++;
+  checkDebt();
   return results;
 }
 

@@ -84,7 +84,7 @@ const coatTxt=h=>h.sex==='F'?['baie','alezane','grise','baie brune','noire'][h.c
 const sexTxt=h=>h.sex==='F'?(ageAt(h)>=5?'jument':'pouliche'):h.sex==='H'?'hongre':(ageAt(h)>=5?'cheval':'poulain');
 const STATUS={training:'À l\'entraînement',repos:'Au repos',haras:'Au haras',broodmare:'Poulinière',stallion:'Étalon'};
 function go(fn){cancelAnimationFrame(raf);closeSheet(true);window.scrollTo(0,0);fn()}
-function render(){cancelAnimationFrame(raf);({title:renderTitle,setup:renderSetup,studio:renderStudio,main:renderMain,results:renderResults})[U.screen]()}
+function render(){cancelAnimationFrame(raf);if(S&&S.over&&U.screen!=='title'&&U.screen!=='setup'&&U.screen!=='studio')U.screen='over';({title:renderTitle,setup:renderSetup,studio:renderStudio,main:renderMain,results:renderResults,over:renderOver})[U.screen]()}
 function hud(){return `<header class="hud"><button class="who" onclick="openMenu()" aria-label="Menu">${silkSVG(S.silk,28)}<span>${esc(S.stable)}</span></button><span class="chip">${fd(RT_ON()?Math.max(realToday(),now().getTime()):now(),{day:'numeric',month:'short',year:'numeric'})}</span><span class="chip cash ${S.cash<0?'neg':''}">${keur(S.cash)}</span></header>`}
 
 /* ---------- Titre ---------- */
@@ -113,7 +113,7 @@ function renderTitle(){
       ${isStandalone()?'':`<button class="link" onclick="openInstall()">Installer l'appli sur mon téléphone</button>`}
     </div></div>`;
 }
-function resume(){S=load();U.screen='main';U.tab='home';if(S.rt===undefined)S.rt=true;migrateProgram();anchorOld();fixBreaking();fixAutumn();fixElevage();fixFarmName();(S.races||[]).forEach(r=>{if(r.real&&r.n&&!/[a-z]/.test(r.n))r.n=titleName(r.n)});applyPleines();applyValeurs();save();applyReal();rtTick(true)}
+function resume(){S=load();U.screen='main';U.tab='home';if(S.rt===undefined)S.rt=true;migrateProgram();anchorOld();fixBreaking();fixAutumn();fixElevage();fixFarmName();(S.races||[]).forEach(r=>{if(r.real&&r.n&&!/[a-z]/.test(r.n))r.n=titleName(r.n)});applyPleines();applyValeurs();save();applyReal();if(S.over){U.screen='over';return go(render)}checkDebt();if(S.over)return;rtTick(true)}
 
 /* ---------- Création ---------- */
 function renderSetup(){
@@ -177,7 +177,7 @@ function viewHome(){
   });
   const big=S.races.filter(r=>r.feat);
   const nw=S.news.slice(0,14);
-  return `${tag(wkLabel)}<h2>${S.stable}</h2>
+  return `${tag(wkLabel)}<h2>${S.stable}</h2>${debtInfo()}
   <div class="kpis"><div><span>Chevaux</span><b>${S.horses.length}</b></div><div><span>Victoires</span><b>${S.stats.wins}</b></div><div><span>Groupes 1</span><b>${S.stats.g1}</b></div><div><span>Gains</span><b>${keur(S.stats.earn)}</b></div></div>
   ${sales.map(x=>{const live=thisWeekSale(x.key);return `<button class="card salecard ${live?'live':''}" onclick="U.tab='sales';U.sale='${x.key}';go(renderMain)"><div><span class="lbl">${live?'En cours cette semaine':'Prochaine vente'}</span><b>${x.s.h||"Arqana"} · ${x.s.n}</b><span class="muted">${fdl(x.d)} · ${x.s.t}</span></div><span class="go">›</span></button>`}).join('')}
   ${todo.length?`<div class="panel"><span class="lbl" style="color:var(--gold)">À faire</span>${todo.slice(0,8).map(([t,a])=>`<button class="todo" onclick="${a}">${esc(t)}<span>›</span></button>`).join('')}</div>`:''}
@@ -473,7 +473,7 @@ function openLot(key,no){
       <p class="small">Entre le prix d'adjudication annoncé sur le ring. Tu paies ce prix + 1 000 €.</p>${ringInfo(key,no)}
       <div class="declrow"><input id="dp" inputmode="numeric" placeholder="Prix d'adjudication (€)" aria-label="Prix d'adjudication en euros"><button class="btn" onclick="declareBuy('${key}',${no},$('#dp').value)">Ajouter à mon écurie</button></div></div>`;
     else if(live){const p=hammerPrice(l);act+=`<div class="ring"><span class="lbl">${p.sold?'Adjudication':'Ravalé · prix de réserve'}</span><div class="price">${eur(p.price)}</div><p class="small">${p.sold?`Acheteur : ${esc(p.buyer)}`:'Aucun acheteur à la mise à prix'} · tu paies ${eur(p.price+PREMIUM)}</p></div>
-      <button class="btn big" onclick="buySim('${key}',${no})" ${S.cash<p.price+PREMIUM?'disabled':''}>${S.cash<p.price+PREMIUM?'Trésorerie insuffisante':'Acheter · '+eur(p.price+PREMIUM)}</button>`;}
+      <button class="btn big" onclick="buySim('${key}',${no})" ${canPay(p.price+PREMIUM)?'':'disabled'}>${!canPay(p.price+PREMIUM)?'Au-delà du découvert autorisé':'Acheter · '+eur(p.price+PREMIUM)}</button>`;}
     else act+='<p class="muted">Achat possible la semaine de la vente.</p>';
   }
   openSheet(`<div class="portrait lotpt">${horsePhoto(Object.assign(horseLook(h),{foal:l.kind==='F'}),{w:340,night:true,seed:no})}<div class="pt-name"><span class="tag"><span>Lot ${lot3(no)}</span></span><div><h2>${esc(lotTitle(l))}</h2><p>${esc(lotSub(l))}</p></div></div></div>
@@ -524,10 +524,10 @@ function declareBuy(key,no,price){no=parseInt(no,10);const p=parseEur(price);
   const total=p+PREMIUM;
   openSheet(`${tag('Confirmer l\'achat')}<h2>Lot ${lot3(no)}</h2><p><b>${esc(lotTitle(l))}</b><br><span class="muted">${esc(lotSub(l))} · par ${esc(l.h.sire)} et ${esc(l.h.dam)}</span></p>
    <div class="kpis"><div><span>Adjudication</span><b>${eur(p)}</b></div><div><span>Tu paies</span><b>${eur(total)}</b></div><div><span>Trésorerie après</span><b class="${S.cash-total<0?'neg':''}">${eur(S.cash-total)}</b></div></div>
-   ${S.cash-total<0?'<p class="warnbox">Ta trésorerie passera en négatif. Tu pourras revendre ou faire gagner tes chevaux pour te refaire.</p>':''}
+   ${!canPay(total)?`<p class="warnbox">${payMsg(total)}</p>`:S.cash-total<0?'<p class="warnbox">Ton compte passera à découvert : tu auras 6 mois pour revenir au positif, sinon ton haras sera liquidé.</p>':''}
    ${l.kind==='J'||l.h.sex==='F'&&ageAt(l.h)>=3?`<div class="panel"><span class="lbl">D'après sa fiche Arqana</span><p class="small">Recopie ce qu'indique sa fiche Arqana, pour que le jeu soit exact.</p><label class="f"><span>Année de naissance</span><input type="text" inputmode="numeric" id="dborn" placeholder="ex. 2021" value="${l.h.ageEst?'':l.h.born}"></label>${l.kind==='J'?`<label class="f"><span>Pleine de (laisse vide si elle est vide)</span></label><input type="text" id="dpreg" list="sirelist" placeholder="ex. Doctor Dino" value="${esc(l.h.preg?l.h.preg.sire:'')}"><datalist id="sirelist">${Object.keys(SIRE).sort().map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`:''}</div>`:''}
-   <button class="btn big" onclick="if($('#dborn')&&!/^(19|20)\\d\\d$/.test($('#dborn').value.trim()))return alertMsg('Indique son année de naissance (sur sa fiche Arqana).');confirmDeclare('${key}',${no},${p},$('#dpreg')?$('#dpreg').value.trim():null,$('#dborn')?+$('#dborn').value.trim():null)">Confirmer l'achat</button><button class="btn ghost" onclick="closeSheet()">Annuler</button>`)}
-function confirmDeclare(key,no,p,preg,born){if(ringLate(key,no))return alertMsg('Trop tard : plus de 24 heures après la fin de la vente.');const id=`joueur-${key}-${no}`;S.applied=(S.applied||[]).filter(x=>x!==id);
+   ${!canPay(total)?'':`<button class="btn big" onclick="if($('#dborn')&&!/^(19|20)\\d\\d$/.test($('#dborn').value.trim()))return alertMsg('Indique son année de naissance (sur sa fiche Arqana).');confirmDeclare('${key}',${no},${p},$('#dpreg')?$('#dpreg').value.trim():null,$('#dborn')?+$('#dborn').value.trim():null)">Confirmer l'achat</button>`}<button class="btn ghost" onclick="closeSheet()">Annuler</button>`)}
+function confirmDeclare(key,no,p,preg,born){if(!canPay((parseEur(String(p))||0)+PREMIUM))return alertMsg(payMsg((parseEur(String(p))||0)+PREMIUM));if(ringLate(key,no))return alertMsg('Trop tard : plus de 24 heures après la fin de la vente.');const id=`joueur-${key}-${no}`;S.applied=(S.applied||[]).filter(x=>x!==id);
   REAL.docs=REAL.docs.filter(d=>d._id!==id);REAL.docs.push(Object.assign({_id:id,vente:key,lot:no,prixReel:p,decl:true},preg!=null?{pleineDe:preg}:{},born?{ne:born}:{}));closeSheet(true);applyReal();save();if(U.screen==='main')renderMain()}
 function fixDeclared(key,no,price){const l=S.lots[key].find(x=>x.no===no);const p=parseEur(price);if(!l||!l.real||!(p>=500))return alertMsg('Prix invalide.');
   const old=l.price,nw=p+PREMIUM,d=nw-old;if(!d)return closeSheet();if(l.buy)l.buy.paid=nw;addLog(`Correction du prix · lot ${lot3(no)}`,-d,'achats');l.price=nw;l.real.prixReel=p;const h=S.horses.find(x=>x.origin&&x.origin.endsWith('lot '+lot3(no))&&x.price===old);if(h)h.price=nw;save();closeSheet();alertMsg('Prix corrigé.')}
@@ -572,8 +572,8 @@ function openStallions(mid){
   const m=H(mid);const own=S.horses.filter(h=>h.status==='stallion');
   openSheet(`${tag('Saison de monte')}<h2>Un étalon pour ${esc(m.name)}</h2><p class="muted">${esc(m.name)}, ${ageAt(m)} ans, par ${esc(m.sire)}. Tarifs 2026 publiés par les haras.</p>
   ${own.length?`<span class="lbl">Tes étalons (gratuit)</span>${own.map(s=>`<button class="todo" onclick="doCover(${mid},'${esc(s.name).replace(/'/g,"\\'")}')">${esc(s.name)}<span>0 €</span></button>`).join('')}`:''}
-  <span class="lbl">Plat</span>${ROSTER.filter(r=>!r[3].includes('obstacle')).map(r=>`<button class="todo" onclick="doCover(${mid},'${r[0].replace(/'/g,"\\'")}')" ${S.cash<r[1]?'disabled':''}><span>${r[0]}<small class="muted"> · ${r[3]} · ${distLabel(sireD(r[0])).split(' (')[0]}</small></span><b>${r[2]}</b></button>`).join('')}
-  <span class="lbl">Obstacle</span>${ROSTER.filter(r=>r[3].includes('obstacle')).map(r=>`<button class="todo" onclick="doCover(${mid},'${r[0].replace(/'/g,"\\'")}')" ${S.cash<r[1]?'disabled':''}><span>${r[0]}<small class="muted"> · ${r[3]}</small></span><b>${r[2]}</b></button>`).join('')}`);
+  <span class="lbl">Plat</span>${ROSTER.filter(r=>!r[3].includes('obstacle')).map(r=>`<button class="todo" onclick="doCover(${mid},'${r[0].replace(/'/g,"\\'")}')" ${canPay(r[1])?'':'disabled'}><span>${r[0]}<small class="muted"> · ${r[3]} · ${distLabel(sireD(r[0])).split(' (')[0]}</small></span><b>${r[2]}</b></button>`).join('')}
+  <span class="lbl">Obstacle</span>${ROSTER.filter(r=>r[3].includes('obstacle')).map(r=>`<button class="todo" onclick="doCover(${mid},'${r[0].replace(/'/g,"\\'")}')" ${canPay(r[1])?'':'disabled'}><span>${r[0]}<small class="muted"> · ${r[3]}</small></span><b>${r[2]}</b></button>`).join('')}`);
 }
 function doCover(mid,sire){const m=H(mid);confirmBox(`Faire saillir <b>${esc(m.name)}</b> par <b>${esc(sire)}</b> ?`,'Réserver la saillie',()=>{cover(m,sire);save();closeSheet();renderMain()})}
 
@@ -583,6 +583,7 @@ function viewMoney(){
   const cats=[['gains','Allocations et primes'],['ventes','Ventes'],['achats','Achats'],['pension','Pensions'],['courses','Engagements et montes'],['elevage','Élevage (saillies)'],['frais','Frais vétérinaires']];
   const land=typeof farmValue==='function'?farmValue():0;const pat=S.cash+worth+land;
   return `${tag('Finances')}<h2>${keur(S.cash)}</h2><p class="small muted" style="margin-top:-6px">Argent disponible sur ton compte</p>
+  ${debtInfo()}<p class="small muted">Tu peux être à découvert jusqu'à −${eur(DEBT_MAX)}, mais pas plus de 6 mois d'affilée : sinon le haras est liquidé.</p>
   <div class="kpis"><div><span>Capital de départ</span><b>${keur(S.cap0)}</b></div><div><span>Valeur des chevaux</span><b>${keur(worth)}</b></div>${land?`<div><span>Valeur du haras</span><b>${keur(land)}</b></div>`:''}<div><span>Patrimoine</span><b>${keur(pat)}</b></div><div><span>Résultat</span><b class="${pat-S.cap0>=0?'pos':'neg'}">${keur(pat-S.cap0)}</b></div></div>
   <p class="small muted">Patrimoine = argent disponible + valeur estimée de tes chevaux${land?' + valeur de ton haras':''}.</p>
   <div class="panel"><span class="lbl">Depuis le début</span>${cats.map(([k,n])=>`<p class="rowp"><span>${n}</span><b class="${(S.tot[k]||0)>=0?'pos':'neg'}">${keur(S.tot[k]||0)}</b></p>`).join('')}</div>

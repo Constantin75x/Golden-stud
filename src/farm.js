@@ -57,9 +57,9 @@ function openFarms(){const hh=homeHorses();const now_=hh.length*750;const rf=U.f
   <div class="opts filter">${[['all','Toutes'],...regs.map(r=>[r,r.replace(/ \(.*\)/,'')])].map(([k,n])=>`<button class="opt" aria-pressed="${rf===k}" onclick="U.freg=${JSON.stringify(k).replace(/"/g,'&quot;')};openFarms()">${esc(n)}</button>`).join('')}</div>
   ${ads.filter(F=>rf==='all'||F.reg===rf).map(F=>{const n=Math.min(hh.length,F.box),over=Math.max(0,hh.length-F.box);const cost=F.staff+n*F.per+over*750;return `<div class="card farmcard"><b>${esc(F.n)}</b><span class="small muted">${esc(F.reg)} · ${F.ha} ha · ${F.box} boxes</span><p class="small">${esc(F.txt)}</p><p class="small muted">État ${farmScore(adFac(F))}/100 · herbages ${['','à refaire','corrects','excellents'][F.herbe||2]} · ${F.clot?'lices de bois':'clôtures simples'}${F.abris?' · abris':''}${F.poul?' · écurie de poulinage':''}${F.rond?' · rond de longe':''}${F.piste?' · piste':''}</p>
    <dl class="kv"><dt>Prix</dt><dd><b>${eur(F.price)}</b></dd><dt>Charges</dt><dd>${eur(F.staff)}/mois d'entretien + ${eur(F.per)} par cheval</dd><dt>Avec tes chevaux</dt><dd>${eur(cost)}/mois <small class="${cost<now_?'pos':'neg'}">(${cost<now_?'−':'+'}${eur(Math.abs(cost-now_))})</small></dd><dt>Boxes libres à louer</dt><dd>${Math.max(0,F.box-hh.length)} boxes, il te reste ${eur(guestNet(F))}/mois par cheval accueilli</dd><dt>Gain estimé</dt><dd class="pos">≈ ${eur(Math.round(n*750-(F.staff+n*F.per)+Math.max(0,F.box-hh.length)*.6*guestNet(F)))}/mois · remboursé en ≈ ${Math.max(1,Math.round(F.price/Math.max(1,(n*750-(F.staff+n*F.per)+Math.max(0,F.box-hh.length)*.6*guestNet(F))*12)))} ans</dd><dt>Prestige</dt><dd>+${Math.round(F.prest*100)} % sur tes foals</dd><dt>Qualité d'élevage</dt><dd>${'★'.repeat(Math.round(F.q*5))}${'☆'.repeat(5-Math.round(F.q*5))} · jusqu'à +${String(raiseCap(F)).replace('.',',')} de potentiel pour tes jeunes</dd></dl>
-   <button class="btn" ${S.cash<F.price?'disabled':''} onclick="buyFarm('${F.id}')">${S.cash<F.price?'Trésorerie insuffisante':'Acheter · '+eur(F.price)}</button></div>`}).join('')}
+   <button class="btn" ${canPay(F.price)?'':'disabled'} onclick="buyFarm('${F.id}')">${canPay(F.price)?'Acheter · '+eur(F.price):'Au-delà du découvert autorisé'}</button></div>`}).join('')}
   <p class="small muted">Un domaine se revend à tout moment, à sa valeur moins 8 % de frais. La valeur des domaines suit le marché : environ +2 % par an en moyenne, mais elle peut aussi baisser. Attention aux imprévus (tempête, travaux…).</p>`)}
-function buyFarm(id){const F=farmAds().find(f=>f.id===id);if(!F)return;if(S.farm)return alertMsg('Tu as déjà un domaine. Vends-le d\'abord.');if(S.cash<F.price)return;
+function buyFarm(id){const F=farmAds().find(f=>f.id===id);if(!F)return;if(S.farm)return alertMsg('Tu as déjà un domaine. Vends-le d\'abord.');if(!canPay(F.price))return alertMsg(payMsg(F.price));
   const dn=(()=>{const m=String(S.stable||'').match(/^(?:Écurie|Ecurie|Haras|Elevage|Élevage)\s+(.+)$/i);return m?'Haras '+m[1]:'Haras '+(S.stable||'de ma casaque')})();const name=(prompt('Comment veux-tu appeler ton haras ?',dn)||'').trim()||dn;
   S.farm={id,def:F,name,price:F.price,since:now().getTime()};S.farmAds.L=S.farmAds.L.filter(a=>a.id!==id);addLog(`Achat du domaine · ${name}`,-F.price,'achats');news(`Tu es propriétaire du ${name} (${F.n}, ${F.reg}, ${F.ha} ha, ${F.box} boxes).`,'sale');save();closeSheet(true);renderMain();alertMsg(`Bienvenue au ${name} !`)}
 function renameFarm(){const n=(prompt('Nouveau nom du haras',S.farm.name)||'').trim();if(!n)return;S.horses.forEach(h=>{if(h.bredAt===S.farm.name)h.bredAt=n});S.farm.name=n;save();renderMain()}
@@ -96,9 +96,9 @@ function facPanel(){const F=farmOf(),f=fac(),sc=farmScore(f);const eq=FAC.reduce
   <div class="hl"><div><b>Niveau de soins</b> <span class="muted">${CARE[f.care].n}</span><br><span class="muted small">${CARE[f.care].d}</span></div></div>
   <div class="opts filter">${[1,2,3].map(c=>`<button class="opt" aria-pressed="${f.care===c}" onclick="setCare(${c})">${CARE[c].n}${CARE[c].c?` · +${CARE[c].c} €/cheval`:''}</button>`).join('')}</div>
   <p class="small muted">Les travaux font aussi monter la valeur du domaine (70 % de leur coût).</p></div>`}
-function improve(k){const x=FAC.find(y=>y.k===k),f=fac();const c=x.cost();if(c>S.cash)return alertMsg('Trésorerie insuffisante.');
+function improve(k){const x=FAC.find(y=>y.k===k),f=fac();const c=x.cost();if(!canPay(c))return alertMsg(payMsg(c));
   if(!confirm(`${x.act} pour ${eur(c)} ?`))return;f[k]=true;S.farm.price+=c*.7;addLog(`${x.act} · ${S.farm.name}`,-c,'achats');news(`${S.farm.name} : ${x.act.toLowerCase()}.`,'sale');save();renderMain()}
-function renovate(c){if(c>S.cash)return alertMsg('Trésorerie insuffisante.');if(!confirm(`Rénover les herbages pour ${eur(c)} ?`))return;const f=fac();f.hp=100;S.farm.price+=c*.5;addLog(`Rénovation des herbages · ${S.farm.name}`,-c,'achats');save();renderMain()}
+function renovate(c){if(!canPay(c))return alertMsg(payMsg(c));if(!confirm(`Rénover les herbages pour ${eur(c)} ?`))return;const f=fac();f.hp=100;S.farm.price+=c*.5;addLog(`Rénovation des herbages · ${S.farm.name}`,-c,'achats');save();renderMain()}
 function setCare(c){fac().care=c;save();renderMain()}
 function wearGrass(){const f=fac();const load=homeHorses().filter(inFarm).length/Math.max(1,farmHa());const before=f.hp;f.hp=Math.max(15,f.hp-(.12+.6*load));if(before>=45&&f.hp<45)news(`${S.farm.name} : les herbages sont fatigués, pense à les rénover.`,'bad')}
 const BOARD_IN=750; // ce que paient les propriétaires extérieurs, par mois et par box
@@ -124,7 +124,7 @@ function sellLand(){const F=farmOf(),ha=farmHa(),max=Math.floor(ha-3);if(max<1)r
   S.farm.ha=left;addLog(`Vente de ${String(v).replace('.',',')} ha · ${S.farm.name}`,net,'ventes');news(`Tu as vendu ${String(v).replace('.',',')} ha du ${S.farm.name} pour ${eur(net)}.`,'sale');save();renderMain()}
 function buyLand(){const F=farmOf();const p=Math.round(F.land*appre()*1.05);
   const v=parseFloat(String(prompt(`Combien d'hectares acheter ? (${eur(p)}/ha, frais compris)`,'5')||'').replace(',','.'));
-  if(!(v>0))return;const cost=nice(v*p);if(cost>S.cash)return alertMsg(`Il faut ${eur(cost)} : trésorerie insuffisante.`);
+  if(!(v>0))return;const cost=nice(v*p);if(!canPay(cost))return alertMsg(payMsg(cost));
   if(!confirm(`Acheter ${String(v).replace('.',',')} ha pour ${eur(cost)} ?`))return;
   S.farm.ha=farmHa()+v;addLog(`Achat de ${String(v).replace('.',',')} ha · ${S.farm.name}`,-cost,'achats');save();renderMain()}
 
@@ -134,13 +134,13 @@ function landAds(){const F=farmOf();if(!F)return [];if(!S.landAds||S.week-(S.lan
   return {id:'l'+S.week+'_'+i,ha,kind:k[0],note:k[3],ppha:Math.round(F.land*k[1]*rand(.85,1.2)/10)*10,work:k[2],dist:pick([0,0,1,2,3,5])}}).sort((a,b)=>a.ha-b.ha)}}return S.landAds.L}
 const landCost=a=>nice(a.ha*(Math.round(a.ppha*appre())+a.work)*1.05);
 function landPanel(){const L=landAds();return `<div class="land"><span class="lbl">Champs à vendre autour du domaine</span>${L.length?L.map(a=>`<div class="hl"><div><b>${String(a.ha).replace('.',',')} ha · ${a.kind}</b><br><span class="muted small">${a.dist?a.dist+' km':'Attenant au domaine'} · ${eur(Math.round(a.ppha*appre()))}/ha · ${a.note}${a.work?` (+${eur(a.work)}/ha de travaux)`:''}</span></div><button class="btn ghost" ${S.cash<landCost(a)?'disabled':''} onclick="buyLandAd('${a.id}')">${eur(landCost(a))}</button></div>`).join(''):'<p class="small muted">Aucun champ à vendre pour l\'instant.</p>'}<p class="small muted">Prix frais de notaire compris. De nouveaux champs se libèrent toutes les 4 semaines.</p></div>`}
-function buyLandAd(id){const a=(S.landAds.L||[]).find(x=>x.id===id);if(!a)return;const c=landCost(a);if(c>S.cash)return alertMsg('Trésorerie insuffisante.');
+function buyLandAd(id){const a=(S.landAds.L||[]).find(x=>x.id===id);if(!a)return;const c=landCost(a);if(!canPay(c))return alertMsg(payMsg(c));
   if(!confirm(`Acheter ${String(a.ha).replace('.',',')} ha (${a.kind.toLowerCase()}) pour ${eur(c)} ?`))return;
   S.farm.ha=farmHa()+a.ha;S.landAds.L=S.landAds.L.filter(x=>x!==a);addLog(`Achat de ${String(a.ha).replace('.',',')} ha (${a.kind.toLowerCase()}) · ${S.farm.name}`,-c,'achats');news(`${S.farm.name} s'agrandit : +${String(a.ha).replace('.',',')} ha.`,'sale');save();renderMain()}
 const BOX_COST=9000;
 function buildBoxes(){const F=farmOf();const room=Math.max(0,Math.floor(farmHa())-F.box);
   const v=parseInt(prompt(`Combien de boxes construire ? (${eur(BOX_COST)} le box, + 25 € par mois d'entretien chacun). Tu as la place pour ${room} box${room>1?'es':''} de plus avec ${String(farmHa()).replace('.',',')} ha (1 ha par cheval).`,Math.min(4,Math.max(1,room)))||'',10);
-  if(!(v>0))return;if(v>room)return alertMsg(`Pas assez de terres : achète d'abord des champs (1 ha par cheval).`);const c=v*BOX_COST;if(c>S.cash)return alertMsg('Trésorerie insuffisante.');
+  if(!(v>0))return;if(v>room)return alertMsg(`Pas assez de terres : achète d'abord des champs (1 ha par cheval).`);const c=v*BOX_COST;if(!canPay(c))return alertMsg(payMsg(c)+'.');
   if(!S.farm.def)S.farm.def=Object.assign({},F);S.farm.def.box+=v;S.farm.def.staff+=25*v;S.farm.price+=c*.8;
   addLog(`Construction de ${v} boxes · ${S.farm.name}`,-c,'achats');news(`${v} nouveaux boxes au ${S.farm.name}.`,'sale');save();renderMain()}
 

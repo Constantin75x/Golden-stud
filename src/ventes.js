@@ -29,7 +29,7 @@ function manualDeclare(key){const si=saleInfo(key);if(!manualOpen(si))return ale
   const p0=parseEur(v('mprice'));const cur=v('mcur');const y=curY();
   if(!no)return alertMsg('Indique le numéro du lot.');if((S.lots[key]||[]).some(l=>l.no===no&&l.status==='mine'))return alertMsg('Ce lot est déjà dans ton écurie.');
   if(!born||born>y||born<y-20)return alertMsg('Indique son année de naissance (sur le catalogue).');if(!sire||!dam)return alertMsg('Indique le père et la mère (sur le catalogue).');if(!p0)return alertMsg('Indique le prix d\'adjudication.');
-  const eurP=nice(p0*(FX[cur]||1));const total=eurP+PREMIUM;if(S.cash<total)return alertMsg(`Il te faut ${eur(total)} : tu n'as que ${eur(S.cash)}.`);
+  const eurP=nice(p0*(FX[cur]||1));const total=eurP+PREMIUM;if(!canPay(total))return alertMsg(payMsg(total));
   const J_=kind==='O'||sireJ(sire)>.55;const g=makeGenes(sire,82+gauss()*6,J_?2400:1800*Math.exp(gauss()*.15),J_?.7:.22);
   const h=newHorse({name:name?titleName(name):'',sex:kind==='J'||kind==='P'?'F':sx,born,sire,dam,g,origin:`${si.s.h} ${si.s.n} ${si.y} · lot ${no}`,status:'lot',bmare:kind==='J'});
   if(kind==='J'&&cov)h.preg={sire:cov,due:addDays(mkD(y+1,1,1),rint(100)).getTime()};
