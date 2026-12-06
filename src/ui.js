@@ -113,7 +113,7 @@ function renderTitle(){
       ${isStandalone()?'':`<button class="link" onclick="openInstall()">Installer l'appli sur mon téléphone</button>`}
     </div></div>`;
 }
-function resume(){S=load();U.screen='main';U.tab='home';if(S.rt===undefined)S.rt=true;migrateProgram();anchorOld();fixBreaking();fixAutumn();fixElevage();fixFarmName();fixFicheValue();(S.races||[]).forEach(r=>{if(r.real&&r.n&&!/[a-z]/.test(r.n))r.n=titleName(r.n)});applyPleines();applyValeurs();save();applyReal();if(S.over){U.screen='over';return go(render)}checkDebt();if(S.over)return;rtTick(true)}
+function resume(){S=load();restoreLots();U.screen='main';U.tab='home';if(S.rt===undefined)S.rt=true;migrateProgram();anchorOld();fixBreaking();fixAutumn();fixElevage();fixFarmName();fixFicheValue();(S.races||[]).forEach(r=>{if(r.real&&r.n&&!/[a-z]/.test(r.n))r.n=titleName(r.n)});applyPleines();applyValeurs();save();applyReal();if(S.over){U.screen='over';return go(render)}checkDebt();if(S.over)return;rtTick(true)}
 
 /* ---------- Création ---------- */
 function renderSetup(){
