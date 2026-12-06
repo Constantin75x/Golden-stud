@@ -1229,6 +1229,10 @@ function runRace(r){
   return {r,lanes,order:order.map(f=>f.no)};
 }
 function claimHorse(f,r,price){
+  if(f.real){const J_=isJ(r);const sire=Object.keys(SIRE).find(s=>J_?sireJ(s)>=.6:sireJ(s)<.4)||Object.keys(SIRE)[0];const g=makeGenes(sire,80,J_?2400:r.d,J_?.75:.2);g.pot=f.tr+rand(0,3);if(J_)g.jump=Math.max(g.jump,.75);
+    const h=newHorse({name:f.name,sex:'H',born:curY()-(f.age||4),sire:'',dam:'',g,ci:f.ci,origin:`Réclamé · ${r.n} (${r.t})${f.trn?' · ex-'+f.trn:''}`,status:'repos',price,broken:true});
+    h.cur=f.tr;if(J_){h.ORj=Math.round(f.tr);h.school=6}else h.OR=Math.round(f.tr);h.pedUnknown=true;h.histUnknown=true;h.ageEst=!f.age;h.anchor={v:price,d:sunday().getTime(),z:clamp(gauss()*.5,-2,2)};
+    ensureTraits(h);S.horses.push(h);addLog(`Réclamation de ${f.name} · ${r.n}`,-price,'achats');news(`Tu as réclamé ${f.name} pour ${eur(price)} après le ${r.n}. Choisis-lui un entraîneur.`,'sale');return}
   const age=f.age||4;const sire=f.sire||pick(Object.keys(SIRE));
   const g=makeGenes(sire,80,isJ(r)?2400:r.d,isJ(r)?.7:.25);g.dist=isJ(r)?g.dist:r.d*Math.exp(gauss()*.1);
   const tr=f.tr;g.pot=Math.max(tr+rand(0,4),g.pot*0+tr+1);
@@ -1269,7 +1273,7 @@ function applyResult(res){
     const pInj=.015+(100-h.fit)*.0004+(1-h.g.sound)*.03+(f.fell?.25:0);
     if(Math.random()<pInj){const w=3+rint(f.fell?16:10);h.inj=w;const vet=nice(1500+w*400);addLog(`Frais vétérinaires · ${h.name}`,-vet,'frais');news(`${h.name} s'est blessé${fe(h)} : ${w} semaines d'arrêt.`,'bad')}
     // réclamer
-    if(r.claim){const v=mkt(h);const p=clamp((v-r.claim)/r.claim*.5+.1,.02,.6);if(Math.random()<p){addLog(`${h.name} réclamé`,r.claim,'ventes');news(`${h.name} a été réclamé pour ${eur(r.claim)} après le ${r.n}.`,'sale');removeHorse(h,'Réclamé '+eur(r.claim))}}
+    {const ce=S.entries.find(e=>e.rid===r.id&&e.hid===h.id);const cp=(ce&&ce.claim)||r.claim;if(cp){const v=mkt(h);const p=clamp((v-cp)/cp*.5+.1,.02,.6);if(Math.random()<p){addLog(`${h.name} réclamé`,cp,'ventes');news(`${h.name} a été réclamé${fe(h)} pour ${eur(cp)} après le ${r.n}.`,'sale');removeHorse(h,'Réclamé '+eur(cp))}}}
   });
 }
 
@@ -1837,17 +1841,26 @@ function parseCond(c){const t=String(c||'');if(!t)return {};const o={};
   if(!all){if(fil&&!col&&!gel)o.sex='F';else if(!fil&&(col||gel)&&gel&&!/juments/.test(lo))o.sex='MH';else if(fil&&col&&!gel&&/entiers/.test(lo))o.sex='noH'}
   if(/inédits|n'ayant jamais couru/i.test(t))o.inedit=1;if(/n'ayant jamais gagné/i.test(t))o.maiden=1;if(/ayant couru/i.test(t)&&!/n'ayant/i.test(t.match(/.{0,3}ayant couru/i)[0]))o.raced=1;
   return o}
+/* Course à réclamer : prix de réclamation autorisés, lus dans les conditions officielles */
+function parseClaims(cond,tot){const t=String(cond||'').replace(/\u00a0/g,' ');const num=x=>+String(x).replace(/[.\s]/g,'');
+  let m=t.match(/minimum (?:pour |de )?([\d.\s]+?)\s*(?:€|euros)?\s+et au maximum (?:pour |de )?([\d.\s]+)/i);
+  if(m){const a=num(m[1]),b=num(m[2]);if(a>=1000&&b>a){const st=b-a<=6000?1000:2000;const o=[];for(let v=a;v<=b;v+=st)o.push(v);if(o[o.length-1]!==b)o.push(b);return {opts:o,ok:1}}}
+  m=t.match(/réclamer (?:pour |à )?((?:[\d.]+(?:\s*€)?(?:,\s*|\s+ou\s+|\s+et\s+)?)+)/i);
+  if(m){const o=(m[1].match(/\d{1,3}(?:\.\d{3})+|\d{4,}/g)||[]).map(num).filter(v=>v>=1000);if(o.length)return {opts:[...new Set(o)].sort((a,b)=>a-b),ok:1}}
+  const b=Math.max(5000,Math.round((tot||15000)*.35/1000)*1000);return {opts:[b,b+4000,b+8000,b+12000],ok:0}}
 function raceFromCard(cd,date,id){const c=realClass(cd.type,cd.disc);const lvl=realLvl(c,cd.disc,cd.tot||20000,cd.type);
   const gg=cd.surf==='PSF'?['PSF',-.4]:goingFor(new Date(date).getUTCMonth(),'Gazon');
   const r={id,real:1,key:date+'|'+cd.t+'|'+cd.rn,n:/[a-z]/.test(cd.n)?cd.n:titleName(cd.n),t:cd.t,cty:cd.cty||'FR',reu:cd.reu||0,rn:cd.rn,tm:tmMin(cd.tm),disc:cd.disc==='C'?'C':cd.disc,d:cd.d,c,type:cd.type,
     age:cd.age||(cd.disc==='P'?'2+':'3+'),sex:cd.sex||null,band:null,lvl,tot:cd.tot||0,claim:0,date,surf:cd.surf==='PSF'?'PSF':'Gazon',going:cd.going||(gg[0]+' (estimé)'),gv:gg[1],prem:cd.reu===1,run:cd.run||[],arr:cd.arr||null,src:cd.src||''};
   const pc=parseCond(cd.cond);if(pc.age)r.age=pc.age;if(pc.sex)r.sex=pc.sex;if(pc.inedit)r.inedit=1;if(pc.maiden)r.maiden=1;if(pc.raced)r.raced=1;r.cond=cd.cond||'';
+  if(c==='RE'){const pc2=parseClaims(cd.cond,r.tot);r.claims=pc2.opts;r.claimOk=pc2.ok;r.claim=pc2.opts[0]}
   r.fee=Math.max(150,Math.round(r.tot*(c==='G1'?.02:.012)/10)*10);return r}
 /* Ajoute au programme de la semaine les vraies courses publiées (et met à jour les arrivées) */
 function refreshRealWeek(){if(!S||!RT_ON())return 0;const C=realCards();const mon=now().getTime();let n=0;
   if(!S.rtInit){S.races=(S.races||[]).filter((r,i)=>S.entries.some(e=>e.rid===r.id)||r.real);S.races.forEach((r,i)=>{const old=r.id;r.id=i;S.entries.forEach(e=>{if(e.rid===old)e.rid=i})});S.rtInit=1}
   for(let i=0;i<7;i++){const d=mon+i*DAY;const L=C[isoDay(d)]||[];L.forEach(cd=>{const key=isoDay(d)+'|'+cd.t+'|'+cd.rn;const ex=S.races.find(r=>r.key===key);
-    if(ex){if(cd.arr&&!ex.arr)ex.arr=cd.arr;if(cd.run&&cd.run.length&&!ex.field)ex.run=cd.run;if(cd.going&&!ex.ran)ex.going=cd.going;if(cd.cond&&!ex.cond){const pc=parseCond(cd.cond);ex.cond=cd.cond;if(pc.age)ex.age=pc.age;ex.sex=pc.sex||ex.sex;ex.inedit=pc.inedit;ex.maiden=pc.maiden;ex.raced=pc.raced}}else{S.races.push(raceFromCard(cd,d,S.races.length));n++}})}
+    if(ex){if(cd.arr&&!ex.arr)ex.arr=cd.arr;if(cd.run&&cd.run.length&&!ex.field)ex.run=cd.run;if(cd.going&&!ex.ran)ex.going=cd.going;if(cd.cond&&!ex.cond){const pc=parseCond(cd.cond);ex.cond=cd.cond;if(pc.age)ex.age=pc.age;ex.sex=pc.sex||ex.sex;ex.inedit=pc.inedit;ex.maiden=pc.maiden;ex.raced=pc.raced;if(ex.c==='RE'){const q=parseClaims(cd.cond,ex.tot);if(q.ok){ex.claims=q.opts;ex.claimOk=1;ex.claim=q.opts[0]}}}
+      if(ex.field&&cd.run)cd.run.forEach(x=>{const f=ex.field.find(y=>!y.hid&&y.no===x[0]);if(f&&x[6])f.claimP=+String(x[6]).replace(/\D/g,'')||0})}else{S.races.push(raceFromCard(cd,d,S.races.length));n++}})}
   // Grands Groupe 1 au Japon et à Hong Kong : la course apparaît, ses vrais partants arrivent quand ils sont publiés
   const y=yearOf(now());[y,y+1].forEach(Y=>FEATS.filter(f=>f.cty==='JP'||f.cty==='HK').forEach(f=>{const d=f.dt(Y).getTime();if(d<mon||d>=mon+7*DAY)return;
     const key=isoDay(d)+'|'+f.t+'|'+f.n;if(S.races.some(r=>r.key===key||(r.date===d&&r.n===f.n)))return;const cd=(C[isoDay(d)]||[]).find(x=>x.n===f.n);
@@ -1860,7 +1873,7 @@ const jkSkill=name=>{const s=String(name||'').toUpperCase().replace(/[^A-Z]/g,''
 function realField(r){const ws=r.run.map(x=>rtKg(x[4])).filter(Boolean);const avg=ws.length?ws.reduce((a,b)=>a+b)/ws.length:0;const hcp=r.c==='HA';
   return r.run.map(x=>{const w=rtKg(x[4]);const adj=hcp&&w?(w-avg)*1.1:0;const nm=String(x[1]).replace(/\s*\([A-Z]{2,3}\)\s*$/,'').toUpperCase();const pool=(window.REALPOOL||[]).find(p=>p[0].toUpperCase()===nm);const crk=(typeof CRACKS!=='undefined'?CRACKS:[]).find(c=>c.n.toUpperCase()===nm);const intl=INTL_V[nm];
     const tr=(crk?crk.v:intl?intl:pool?(pool[2]*.5+r.lvl*.5):r.lvl)+adj+gauss()*2.5;
-    return {name:titleName(x[1]),no:x[0],sire:'',silk:silkRand(),ci:rint(5),OR:tr,tr,mental:clamp(.65+gauss()*.12,.3,1),jks:jkSkill(x[2]),jk:titleName(x[2]),trn:titleName(x[3]),kg:x[4],sty:Math.random(),age:x[5]?+String(x[5]).replace(/\D/g,'')||null:null,sex:'',real:{note:x[3]?'entr. '+titleName(String(x[3]).replace(/\s*\(S\)/,'')):(x[2]?'jockey '+titleName(x[2]):'')}}})}
+    return {name:titleName(x[1]),no:x[0],sire:'',silk:silkRand(),ci:rint(5),OR:tr,tr,mental:clamp(.65+gauss()*.12,.3,1),jks:jkSkill(x[2]),jk:titleName(x[2]),trn:titleName(x[3]),kg:x[4],sty:Math.random(),age:x[5]?+String(x[5]).replace(/\D/g,'')||null:null,sex:'',claimP:x[6]?+String(x[6]).replace(/\D/g,'')||0:0,real:{note:x[3]?'entr. '+titleName(String(x[3]).replace(/\s*\(S\)/,'')):(x[2]?'jockey '+titleName(x[2]):'')}}})}
 /* Arrivée officielle : les vrais chevaux dans leur ordre réel, les tiens intercalés selon leur performance */
 function applyRealArrival(r,field){if(!r.arr||!r.arr.length)return null;const byNo={};field.forEach(f=>{if(!f.hid&&f.no!=null)byNo[f.no]=f});
   const realOrder=r.arr.map(a=>typeof a==='number'?byNo[a]:field.find(f=>!f.hid&&f.name.toUpperCase()===String(a).toUpperCase())).filter(Boolean);
@@ -2371,7 +2384,7 @@ function renderTitle(){
       ${isStandalone()?'':`<button class="link" onclick="openInstall()">Installer l'appli sur mon téléphone</button>`}
     </div></div>`;
 }
-function resume(){S=load();restoreLots();U.screen='main';U.tab='home';if(S.rt===undefined)S.rt=true;migrateProgram();anchorOld();fixBreaking();fixAutumn();fixElevage();fixFarmName();fixFicheValue();(S.races||[]).forEach(r=>{if(r.real&&r.n&&!/[a-z]/.test(r.n))r.n=titleName(r.n)});applyPleines();applyValeurs();save();applyReal();if(S.over){U.screen='over';return go(render)}checkDebt();if(S.over)return;rtTick(true)}
+function resume(){S=load();restoreLots();U.screen='main';U.tab='home';if(S.rt===undefined)S.rt=true;migrateProgram();anchorOld();fixBreaking();fixAutumn();fixElevage();fixFarmName();fixFicheValue();(S.races||[]).forEach(r=>{if(r.real&&r.n&&!/[a-z]/.test(r.n))r.n=titleName(r.n)});fixClaims();applyPleines();applyValeurs();save();applyReal();if(S.over){U.screen='over';return go(render)}checkDebt();if(S.over)return;rtTick(true)}
 
 /* ---------- Création ---------- */
 function renderSetup(){
@@ -2631,9 +2644,9 @@ function openRace(rid){setTimeout(()=>progUpd(rid),0);
   <label class="chk"><input type="checkbox" id="eb" onchange="progUpd(${r.id})"> Mettre des œillères</label>
   <div class="infos" id="einfo"></div>
   <p class="prog" id="prog"></p>
-  ${r.claim?`<p class="warnbox">Course à réclamer : ton cheval peut être racheté ${eur(r.claim)} par un autre propriétaire après la course, quel que soit son résultat. N'y engage pas un cheval qui vaut plus.</p>`:''}
+  ${r.claims?`<label class="f"><span>Mis à réclamer pour</span><select id="ec">${r.claims.map((v,i)=>`<option value="${v}" ${i===r.claims.length-1?'selected':''}>${eur(v)}</option>`).join('')}</select></label><p class="warnbox">Course à réclamer : après la course, quel que soit son résultat, un autre propriétaire peut racheter ton cheval au prix que tu choisis. Plus le prix est bas, plus le risque est grand. N'y engage pas un cheval qui vaut nettement plus.${r.claimOk?'':' Les prix proposés sont estimés : les conditions exactes de cette course ne sont pas encore dans nos données.'}</p>`:r.claim?`<p class="warnbox">Course à réclamer : ton cheval peut être racheté ${eur(r.claim)} par un autre propriétaire après la course, quel que soit son résultat. N'y engage pas un cheval qui vaut plus.</p>`:''}
   <button class="btn big" onclick="enter(${r.id})">Engager (${eur(r.fee)} + monte)</button></div>`:`<div class="panel"><p class="muted">Aucun de tes chevaux ne peut courir ici.</p>${elig.slice(0,6).map(x=>`<p class="muted"><b>${esc(x.h.name||disp(x.h))}</b> : ${x.why}</p>`).join('')}</div>`}
-  ${r.claim?`<div class="panel"><span class="lbl" style="color:var(--gold)">Réclamer un partant · ${eur(r.claim)}</span><p class="small muted">Dans une course à réclamer, tu peux acheter un partant au prix fixé. Il est à toi après la course, quel que soit son résultat.</p>${ensureField(r).slice(0,10).map(f=>{const done=(S.claims||[]).some(c=>c.rid===r.id&&c.name===f.name);return `<button class="todo" onclick="claim(${r.id},'${esc(f.name).replace(/'/g,"\\'")}')" ${done||S.cash<r.claim?'disabled':''}><span><b>${esc(f.name)}</b><small class="muted"> · ${f.age||''} ans · valeur ${kg(f.OR)} · ${esc(f.jk)}</small></span><span>${done?'Réclamé':'Réclamer'}</span></button>`}).join('')}</div>`:''}
+  ${r.claim&&r.real?claimRealPanel(r):''}${r.claim&&!r.real?`<div class="panel"><span class="lbl" style="color:var(--gold)">Réclamer un partant · ${eur(r.claim)}</span><p class="small muted">Dans une course à réclamer, tu peux acheter un partant au prix fixé. Il est à toi après la course, quel que soit son résultat.</p>${ensureField(r).slice(0,10).map(f=>{const done=(S.claims||[]).some(c=>c.rid===r.id&&c.name===f.name);return `<button class="todo" onclick="claim(${r.id},'${esc(f.name).replace(/'/g,"\\'")}')" ${done||S.cash<r.claim?'disabled':''}><span><b>${esc(f.name)}</b><small class="muted"> · ${f.age||''} ans · valeur ${kg(f.OR)} · ${esc(f.jk)}</small></span><span>${done?'Réclamé':'Réclamer'}</span></button>`}).join('')}</div>`:''}
   <p class="muted small">La répartition des gains est simplifiée : 85 % pour le propriétaire, le reste à l'entraîneur et au jockey. Les allocations des grandes courses sont indicatives.</p>`);
 }
 function probables(r){const ry=yearOf(new Date(r.date));if(!(r.c[0]==='G'||r.feat))return [];return CRACKS.filter(c=>{const a=ry-c.born;
@@ -2647,9 +2660,14 @@ function progUpd(rid){const r=S.races[rid];const e=$('#prog'),hs=$('#eh'),js=$('
   $('#einfo').innerHTML=`<span class="chip">${PACELAB[pace]}</span><span class="chip">Poids ${kgOf(r,h)}</span>${!isJ(r)&&r.d<=1600?`<span class="chip">Corde ${en.stall}${drawAdj(r,en.stall,ensureField(r).length+1)<-.4?' (à l\'extérieur)':drawAdj(r,en.stall,ensureField(r).length+1)>.4?' (bien placé)':''}</span>`:''}${h.known.style?`<span class="chip">${styleLab(g.style)}</span>`:''}${recentRuns(h)>=3?'<span class="chip warn">Il a beaucoup couru</span>':''}${weeksOff(h)>=8&&h.runs?'<span class="chip">Rentrée après coupure</span>':''}`}
 function enter(rid){const r=S.races[rid];const hid=+$('#eh').value,jk=$('#ej').value;
   if(S.entries.some(e=>e.rid===rid&&e.jk===jk)){alertMsg('Ce jockey monte déjà un de tes chevaux dans cette course.');return}
-  const jj=J(jk);const en=curEntry(rid);S.entries.push({rid,hid,jk,tac:en.tac,blink:en.blink,stall:en.stall});addLog(`Engagement · ${H(hid).name} · ${r.n}`,-r.fee,'courses');addLog(`Monte de ${jj.n} · ${H(hid).name}`,-jj.fee,'courses');
+  const jj=J(jk);const en=curEntry(rid);const ec=$('#ec');S.entries.push({rid,hid,jk,tac:en.tac,blink:en.blink,stall:en.stall,...(ec?{claim:+ec.value}:{})});addLog(`Engagement · ${H(hid).name} · ${r.n}`,-r.fee,'courses');addLog(`Monte de ${jj.n} · ${H(hid).name}`,-jj.fee,'courses');
   save();closeSheet();renderMain()}
-function claim(rid,name){const r=S.races[rid];confirmBox(`Réclamer <b>${esc(name)}</b> pour ${eur(r.claim)} ? La réclamation est définitive.`,'Réclamer',()=>{S.claims=S.claims||[];S.claims.push({rid,name,price:r.claim});save();openRace(rid)})}
+function fixClaims(){(S.races||[]).forEach(r=>{if(r.real&&r.c==='RE'&&(!r.claims||!r.claimOk)){const p=parseClaims(r.cond,r.tot);if(!r.claims||p.ok){r.claims=p.opts;r.claimOk=p.ok;r.claim=p.opts[0]}}})}
+function claimPrice(r,name){if(!r.real)return r.claim;const f=ensureField(r).find(x=>x.name===name);return f&&f.claimP||0}
+function claimRealPanel(r){const F=ensureField(r).filter(f=>!f.hid);const any=F.some(f=>f.claimP);
+  return `<div class="panel"><span class="lbl" style="color:var(--gold)">Réclamer un vrai partant</span><p class="small muted">Chaque partant est mis à réclamer à son propre prix. Tu peux l'acheter à ce prix : il est à toi après la course, quel que soit son résultat.</p>${any?F.filter(f=>f.claimP).map(f=>{const done=(S.claims||[]).some(c=>c.rid===r.id&&c.name===f.name);return `<button class="todo" onclick="claim(${r.id},'${esc(f.name).replace(/'/g,"\\'")}')" ${done||!canPay(f.claimP)||raceClosed(r)?'disabled':''}><span><b>${esc(f.name)}</b><small class="muted"> · ${esc(f.trn||'')}</small></span><span>${done?'Réclamé':eur(f.claimP)}</span></button>`}).join(''):'<p class="small muted">Le prix de réclamation de chaque partant n\'est pas encore publié dans nos données pour cette course : il apparaîtra à la prochaine mise à jour du programme.</p>'}</div>`}
+const raceClosed=r=>!!(r.real&&!r.ran&&Date.now()>r.date+(r.tm-parisOff(r.date)-10)*60000);
+function claim(rid,name){const r=S.races[rid];const p=claimPrice(r,name);if(!p)return;if(raceClosed(r))return alertMsg('Trop tard : les réclamations sont closes.');if(!canPay(p))return alertMsg(payMsg(p));confirmBox(`Réclamer <b>${esc(name)}</b> pour ${eur(p)} ? La réclamation est définitive.`,'Réclamer',()=>{S.claims=S.claims||[];S.claims.push({rid,name,price:p});save();openRace(rid)})}
 function unenter(i){const e=S.entries[i];S.entries.splice(i,1);news(`Engagement de ${H(e.hid).name} retiré (frais non remboursés).`);save();renderMain()}
 
 let A=null,timer=null;

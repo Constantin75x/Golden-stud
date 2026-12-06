@@ -433,6 +433,10 @@ function runRace(r){
   return {r,lanes,order:order.map(f=>f.no)};
 }
 function claimHorse(f,r,price){
+  if(f.real){const J_=isJ(r);const sire=Object.keys(SIRE).find(s=>J_?sireJ(s)>=.6:sireJ(s)<.4)||Object.keys(SIRE)[0];const g=makeGenes(sire,80,J_?2400:r.d,J_?.75:.2);g.pot=f.tr+rand(0,3);if(J_)g.jump=Math.max(g.jump,.75);
+    const h=newHorse({name:f.name,sex:'H',born:curY()-(f.age||4),sire:'',dam:'',g,ci:f.ci,origin:`Réclamé · ${r.n} (${r.t})${f.trn?' · ex-'+f.trn:''}`,status:'repos',price,broken:true});
+    h.cur=f.tr;if(J_){h.ORj=Math.round(f.tr);h.school=6}else h.OR=Math.round(f.tr);h.pedUnknown=true;h.histUnknown=true;h.ageEst=!f.age;h.anchor={v:price,d:sunday().getTime(),z:clamp(gauss()*.5,-2,2)};
+    ensureTraits(h);S.horses.push(h);addLog(`Réclamation de ${f.name} · ${r.n}`,-price,'achats');news(`Tu as réclamé ${f.name} pour ${eur(price)} après le ${r.n}. Choisis-lui un entraîneur.`,'sale');return}
   const age=f.age||4;const sire=f.sire||pick(Object.keys(SIRE));
   const g=makeGenes(sire,80,isJ(r)?2400:r.d,isJ(r)?.7:.25);g.dist=isJ(r)?g.dist:r.d*Math.exp(gauss()*.1);
   const tr=f.tr;g.pot=Math.max(tr+rand(0,4),g.pot*0+tr+1);
@@ -473,7 +477,7 @@ function applyResult(res){
     const pInj=.015+(100-h.fit)*.0004+(1-h.g.sound)*.03+(f.fell?.25:0);
     if(Math.random()<pInj){const w=3+rint(f.fell?16:10);h.inj=w;const vet=nice(1500+w*400);addLog(`Frais vétérinaires · ${h.name}`,-vet,'frais');news(`${h.name} s'est blessé${fe(h)} : ${w} semaines d'arrêt.`,'bad')}
     // réclamer
-    if(r.claim){const v=mkt(h);const p=clamp((v-r.claim)/r.claim*.5+.1,.02,.6);if(Math.random()<p){addLog(`${h.name} réclamé`,r.claim,'ventes');news(`${h.name} a été réclamé pour ${eur(r.claim)} après le ${r.n}.`,'sale');removeHorse(h,'Réclamé '+eur(r.claim))}}
+    {const ce=S.entries.find(e=>e.rid===r.id&&e.hid===h.id);const cp=(ce&&ce.claim)||r.claim;if(cp){const v=mkt(h);const p=clamp((v-cp)/cp*.5+.1,.02,.6);if(Math.random()<p){addLog(`${h.name} réclamé`,cp,'ventes');news(`${h.name} a été réclamé${fe(h)} pour ${eur(cp)} après le ${r.n}.`,'sale');removeHorse(h,'Réclamé '+eur(cp))}}}
   });
 }
 

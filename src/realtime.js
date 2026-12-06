@@ -28,17 +28,26 @@ function parseCond(c){const t=String(c||'');if(!t)return {};const o={};
   if(!all){if(fil&&!col&&!gel)o.sex='F';else if(!fil&&(col||gel)&&gel&&!/juments/.test(lo))o.sex='MH';else if(fil&&col&&!gel&&/entiers/.test(lo))o.sex='noH'}
   if(/inédits|n'ayant jamais couru/i.test(t))o.inedit=1;if(/n'ayant jamais gagné/i.test(t))o.maiden=1;if(/ayant couru/i.test(t)&&!/n'ayant/i.test(t.match(/.{0,3}ayant couru/i)[0]))o.raced=1;
   return o}
+/* Course à réclamer : prix de réclamation autorisés, lus dans les conditions officielles */
+function parseClaims(cond,tot){const t=String(cond||'').replace(/\u00a0/g,' ');const num=x=>+String(x).replace(/[.\s]/g,'');
+  let m=t.match(/minimum (?:pour |de )?([\d.\s]+?)\s*(?:€|euros)?\s+et au maximum (?:pour |de )?([\d.\s]+)/i);
+  if(m){const a=num(m[1]),b=num(m[2]);if(a>=1000&&b>a){const st=b-a<=6000?1000:2000;const o=[];for(let v=a;v<=b;v+=st)o.push(v);if(o[o.length-1]!==b)o.push(b);return {opts:o,ok:1}}}
+  m=t.match(/réclamer (?:pour |à )?((?:[\d.]+(?:\s*€)?(?:,\s*|\s+ou\s+|\s+et\s+)?)+)/i);
+  if(m){const o=(m[1].match(/\d{1,3}(?:\.\d{3})+|\d{4,}/g)||[]).map(num).filter(v=>v>=1000);if(o.length)return {opts:[...new Set(o)].sort((a,b)=>a-b),ok:1}}
+  const b=Math.max(5000,Math.round((tot||15000)*.35/1000)*1000);return {opts:[b,b+4000,b+8000,b+12000],ok:0}}
 function raceFromCard(cd,date,id){const c=realClass(cd.type,cd.disc);const lvl=realLvl(c,cd.disc,cd.tot||20000,cd.type);
   const gg=cd.surf==='PSF'?['PSF',-.4]:goingFor(new Date(date).getUTCMonth(),'Gazon');
   const r={id,real:1,key:date+'|'+cd.t+'|'+cd.rn,n:/[a-z]/.test(cd.n)?cd.n:titleName(cd.n),t:cd.t,cty:cd.cty||'FR',reu:cd.reu||0,rn:cd.rn,tm:tmMin(cd.tm),disc:cd.disc==='C'?'C':cd.disc,d:cd.d,c,type:cd.type,
     age:cd.age||(cd.disc==='P'?'2+':'3+'),sex:cd.sex||null,band:null,lvl,tot:cd.tot||0,claim:0,date,surf:cd.surf==='PSF'?'PSF':'Gazon',going:cd.going||(gg[0]+' (estimé)'),gv:gg[1],prem:cd.reu===1,run:cd.run||[],arr:cd.arr||null,src:cd.src||''};
   const pc=parseCond(cd.cond);if(pc.age)r.age=pc.age;if(pc.sex)r.sex=pc.sex;if(pc.inedit)r.inedit=1;if(pc.maiden)r.maiden=1;if(pc.raced)r.raced=1;r.cond=cd.cond||'';
+  if(c==='RE'){const pc2=parseClaims(cd.cond,r.tot);r.claims=pc2.opts;r.claimOk=pc2.ok;r.claim=pc2.opts[0]}
   r.fee=Math.max(150,Math.round(r.tot*(c==='G1'?.02:.012)/10)*10);return r}
 /* Ajoute au programme de la semaine les vraies courses publiées (et met à jour les arrivées) */
 function refreshRealWeek(){if(!S||!RT_ON())return 0;const C=realCards();const mon=now().getTime();let n=0;
   if(!S.rtInit){S.races=(S.races||[]).filter((r,i)=>S.entries.some(e=>e.rid===r.id)||r.real);S.races.forEach((r,i)=>{const old=r.id;r.id=i;S.entries.forEach(e=>{if(e.rid===old)e.rid=i})});S.rtInit=1}
   for(let i=0;i<7;i++){const d=mon+i*DAY;const L=C[isoDay(d)]||[];L.forEach(cd=>{const key=isoDay(d)+'|'+cd.t+'|'+cd.rn;const ex=S.races.find(r=>r.key===key);
-    if(ex){if(cd.arr&&!ex.arr)ex.arr=cd.arr;if(cd.run&&cd.run.length&&!ex.field)ex.run=cd.run;if(cd.going&&!ex.ran)ex.going=cd.going;if(cd.cond&&!ex.cond){const pc=parseCond(cd.cond);ex.cond=cd.cond;if(pc.age)ex.age=pc.age;ex.sex=pc.sex||ex.sex;ex.inedit=pc.inedit;ex.maiden=pc.maiden;ex.raced=pc.raced}}else{S.races.push(raceFromCard(cd,d,S.races.length));n++}})}
+    if(ex){if(cd.arr&&!ex.arr)ex.arr=cd.arr;if(cd.run&&cd.run.length&&!ex.field)ex.run=cd.run;if(cd.going&&!ex.ran)ex.going=cd.going;if(cd.cond&&!ex.cond){const pc=parseCond(cd.cond);ex.cond=cd.cond;if(pc.age)ex.age=pc.age;ex.sex=pc.sex||ex.sex;ex.inedit=pc.inedit;ex.maiden=pc.maiden;ex.raced=pc.raced;if(ex.c==='RE'){const q=parseClaims(cd.cond,ex.tot);if(q.ok){ex.claims=q.opts;ex.claimOk=1;ex.claim=q.opts[0]}}}
+      if(ex.field&&cd.run)cd.run.forEach(x=>{const f=ex.field.find(y=>!y.hid&&y.no===x[0]);if(f&&x[6])f.claimP=+String(x[6]).replace(/\D/g,'')||0})}else{S.races.push(raceFromCard(cd,d,S.races.length));n++}})}
   // Grands Groupe 1 au Japon et à Hong Kong : la course apparaît, ses vrais partants arrivent quand ils sont publiés
   const y=yearOf(now());[y,y+1].forEach(Y=>FEATS.filter(f=>f.cty==='JP'||f.cty==='HK').forEach(f=>{const d=f.dt(Y).getTime();if(d<mon||d>=mon+7*DAY)return;
     const key=isoDay(d)+'|'+f.t+'|'+f.n;if(S.races.some(r=>r.key===key||(r.date===d&&r.n===f.n)))return;const cd=(C[isoDay(d)]||[]).find(x=>x.n===f.n);
@@ -51,7 +60,7 @@ const jkSkill=name=>{const s=String(name||'').toUpperCase().replace(/[^A-Z]/g,''
 function realField(r){const ws=r.run.map(x=>rtKg(x[4])).filter(Boolean);const avg=ws.length?ws.reduce((a,b)=>a+b)/ws.length:0;const hcp=r.c==='HA';
   return r.run.map(x=>{const w=rtKg(x[4]);const adj=hcp&&w?(w-avg)*1.1:0;const nm=String(x[1]).replace(/\s*\([A-Z]{2,3}\)\s*$/,'').toUpperCase();const pool=(window.REALPOOL||[]).find(p=>p[0].toUpperCase()===nm);const crk=(typeof CRACKS!=='undefined'?CRACKS:[]).find(c=>c.n.toUpperCase()===nm);const intl=INTL_V[nm];
     const tr=(crk?crk.v:intl?intl:pool?(pool[2]*.5+r.lvl*.5):r.lvl)+adj+gauss()*2.5;
-    return {name:titleName(x[1]),no:x[0],sire:'',silk:silkRand(),ci:rint(5),OR:tr,tr,mental:clamp(.65+gauss()*.12,.3,1),jks:jkSkill(x[2]),jk:titleName(x[2]),trn:titleName(x[3]),kg:x[4],sty:Math.random(),age:x[5]?+String(x[5]).replace(/\D/g,'')||null:null,sex:'',real:{note:x[3]?'entr. '+titleName(String(x[3]).replace(/\s*\(S\)/,'')):(x[2]?'jockey '+titleName(x[2]):'')}}})}
+    return {name:titleName(x[1]),no:x[0],sire:'',silk:silkRand(),ci:rint(5),OR:tr,tr,mental:clamp(.65+gauss()*.12,.3,1),jks:jkSkill(x[2]),jk:titleName(x[2]),trn:titleName(x[3]),kg:x[4],sty:Math.random(),age:x[5]?+String(x[5]).replace(/\D/g,'')||null:null,sex:'',claimP:x[6]?+String(x[6]).replace(/\D/g,'')||0:0,real:{note:x[3]?'entr. '+titleName(String(x[3]).replace(/\s*\(S\)/,'')):(x[2]?'jockey '+titleName(x[2]):'')}}})}
 /* Arrivée officielle : les vrais chevaux dans leur ordre réel, les tiens intercalés selon leur performance */
 function applyRealArrival(r,field){if(!r.arr||!r.arr.length)return null;const byNo={};field.forEach(f=>{if(!f.hid&&f.no!=null)byNo[f.no]=f});
   const realOrder=r.arr.map(a=>typeof a==='number'?byNo[a]:field.find(f=>!f.hid&&f.name.toUpperCase()===String(a).toUpperCase())).filter(Boolean);
