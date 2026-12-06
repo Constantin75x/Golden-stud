@@ -54,7 +54,7 @@ function anchorOld(){(S.horses||[]).forEach(h=>{if(h.anchor||!h.price||!/lot/.te
 /* Applique les valeurs réelles fixées par Claude (tableau VALEURS de real.js) */
 function applyValeurs(){if(typeof VALEURS==='undefined')return;ensureIrl();VALEURS.forEach(v=>{const h=S.horses.find(x=>x.irl&&(x.irl.key+'-'+x.irl.lot)===v.lot);if(!h)return;
   if(!h.anchor)h.anchor={v:Math.max(1000,(h.price||v.valeur)-PREMIUM),d:sunday().getTime(),m0:mktModel(h)};
-  if(v.pot&&h.g.pot<v.pot){h.g.pot=v.pot;if(h.cur)h.cur=Math.max(h.cur,v.pot*curve(ageAt(h),h.g.prec)-3)}
+  if(v.pot&&h.potSet!==v.pot){h.g.pot=v.pot-(h.gn||0);h.potSet=v.pot;if(h.cur)h.cur=Math.min(h.cur,h.g.pot*curve(ageAt(h),h.g.prec))}
   if(h.anchor.vr!==v.valeur){h.anchor.vr=v.valeur;h.anchor.why=v.pourquoi;news(`${disp(h)} : sa vraie valeur est estimée à ${eur(v.valeur)}.`,'sale')}})}
 
 /* Corrige une partie en cours : gestations du catalogue d'automne et âges connus */
