@@ -80,5 +80,5 @@ const hParis=t=>new Date(t).toLocaleString('fr-FR',{weekday:'long',day:'numeric'
 function ringInfo(key,no){const t=saleEnd(key,no);if(!t)return '';const end=t+RING_DELAY;const late=Date.now()>end;
   return `<p class="small ${late?'neg':'muted'}">Fin de la vacation estimée ${hParis(t)} · ${late?'délai de 24 h dépassé, achat impossible':'déclaration possible jusqu\'au '+hParis(end)+' · ensuite 24 h pour annuler'}</p>`}
 /* Exception accordée une seule fois à la partie du créateur du jeu (partie d'avant l'identifiant de joueur), Vente d'Élevage 2026 */
-const lateOk=key=>S&&!S.pid&&!S.lateUsed&&key==='elevage-2026';
+const lateOk=key=>S&&!S.pid&&key==='elevage-2026'&&Date.now()<Date.UTC(2026,11,6,22,59,59); // jusqu'au dimanche 6 décembre, 23 h 59 (Paris)
 const ringLate=(key,no)=>{const t=saleEnd(key,no);return t&&Date.now()>t+RING_DELAY&&!lateOk(key)};
