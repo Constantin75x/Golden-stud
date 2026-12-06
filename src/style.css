@@ -497,3 +497,5 @@ details summary{cursor:pointer;color:var(--ink-2);margin:6px 0}
 }
 .t2m img{object-position:78% 50% !important}
 .opts.scrollx{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}.opts.scrollx::-webkit-scrollbar{display:none}.opts.scrollx .opt{flex:none;white-space:nowrap}
+
+.sth{font-family:'Saira Condensed',sans-serif;font-weight:700;font-size:1.25rem;text-transform:uppercase;letter-spacing:.04em;color:var(--gold);margin:22px 0 4px;padding-bottom:4px;border-bottom:1px solid rgba(245,197,66,.35)}
