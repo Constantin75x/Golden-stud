@@ -79,4 +79,6 @@ function saleEnd(key,no){const si=saleInfo(key);if(!si||!isRealKey(key))return n
 const hParis=t=>new Date(t).toLocaleString('fr-FR',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Paris'});
 function ringInfo(key,no){const t=saleEnd(key,no);if(!t)return '';const end=t+RING_DELAY;const late=Date.now()>end;
   return `<p class="small ${late?'neg':'muted'}">Fin de la vacation estimée ${hParis(t)} · ${late?'délai de 24 h dépassé, achat impossible':'déclaration possible jusqu\'au '+hParis(end)+' · ensuite 24 h pour annuler'}</p>`}
-const ringLate=(key,no)=>{const t=saleEnd(key,no);return t&&Date.now()>t+RING_DELAY};
+/* Exception accordée une seule fois à la partie du créateur du jeu (partie d'avant l'identifiant de joueur), Vente d'Élevage 2026 */
+const lateOk=key=>S&&!S.pid&&!S.lateUsed&&key==='elevage-2026';
+const ringLate=(key,no)=>{const t=saleEnd(key,no);return t&&Date.now()>t+RING_DELAY&&!lateOk(key)};
