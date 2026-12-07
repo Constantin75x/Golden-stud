@@ -267,13 +267,13 @@ function openHorse(id){
   ${fichePanel(h)}
   <div class="panel"><dl class="kv"><dt>Père</dt><dd>${h.sire?esc(h.sire):'<span class="muted">voir sa fiche France Galop</span>'}</dd><dt>Mère</dt><dd>${h.dam?esc(h.dam):'<span class="muted">voir sa fiche France Galop</span>'}</dd><dt>Robe</dt><dd>${coatTxt(h)}${marksTxt(h)}${coatDNA(h)}</dd><dt>Origine</dt><dd>${esc(h.origin)}${h.price?' · '+eur(h.price):''}</dd>${h.homebred?'<dt>Éleveur</dt><dd>Toi (primes à l\'éleveur)</dd>':''}${h.preg?`<dt>Pleine de</dt><dd>${esc(h.preg.sire)} · naissance vers le ${fd(h.preg.due)}</dd>`:''}</dl></div>
   <div class="stats"><div class="stat"><span>Valeur plat</span><b>${kg(h.OR)}</b></div><div class="stat"><span>Valeur obstacle</span><b>${kg(h.ORj)}</b></div><div class="stat"><span>Forme</span><b>${Math.round(h.fit)}</b><div class="gauge"><i class="${h.fit<50?'low':''}" style="width:${h.fit}%"></i></div></div>
-  <div class="stat"><span>Courses · victoires</span><b>${h.runs} · ${h.wins}</b></div><div class="stat"><span>Gains</span><b>${keur(h.earn)}</b></div><div class="stat"><span>Valeur estimée</span><b>${keur(mkt(h))}</b></div></div>${h.anchor?`<p class="small muted buyv">Acheté ${eur(h.anchor.v)} · ${buyVerdict(h)}</p>`:''}
+  <div class="stat"><span>Courses · victoires</span><b>${h.runs} · ${h.wins}</b></div><div class="stat"><span>Gains</span><b>${keur(h.earn)}</b></div><div class="stat"><span>Valeur estimée</span><b>${keur(mkt(h))}</b></div></div>${h.anchor?`<p class="small muted buyv">Acheté ${eur(h.anchor.v)} · ${buyVerdict(h)}</p>`:''}${typeof devTxt==='function'?devTxt(h):''}
   ${pref.length?`<div class="panel"><span class="lbl">Ce que l'on sait de lui</span><dl class="kv">${pref.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></div>`:''}
   ${h.best?`<p class="best">Meilleure perf : ${esc(h.best)}</p>`:''}
   ${h.status==='training'?`<div class="panel"><span class="lbl" style="color:var(--gold)">Entraînement</span>
     ${freshReport(h)?`<p class="quote">${esc(freshReport(h))}</p>`:''}
     ${workPanel(h)}
-    <label class="f"><span>Objectif de saison</span><select onchange="setTarget(${h.id},this.value)"><option value="">Aucun objectif</option>${goalFeats(h).map(({f,d})=>`<option value="${esc(f.n)}" ${h.target===f.n?'selected':''}>${esc(f.n)}${(f.cty||'FR')!=='FR'?' ('+CTY[f.cty].n+')':''} · ${fd(d,{day:'numeric',month:'short',year:'numeric'})}</option>`).join('')}</select></label>
+    <label class="f"><span>Objectif de saison · ${isJumper(h)?'obstacle':'plat'}</span><select onchange="setTarget(${h.id},this.value)"><option value="">Aucun objectif</option>${goalFeats(h).map(({f,d})=>`<option value="${esc(f.n)}" ${h.target===f.n?'selected':''}>${esc(f.n)}${(f.cty||'FR')!=='FR'?' ('+CTY[f.cty].n+')':''} · ${fd(d,{day:'numeric',month:'short',year:'numeric'})}</option>`).join('')}</select></label>
     ${h.target?`<p class="small">${targetAdvice(h)}</p>`:''}
     <label class="f"><span>Programme de la semaine</span><select id="plan" onchange="setPlan(${h.id},this.value)">${Object.entries(PLANS).map(([k,p])=>`<option value="${k}" ${(h.plan||'normal')===k?'selected':''}>${p.l}</option>`).join('')}</select></label>
     <p class="small muted">${PLANS[h.plan||'normal'].d}</p>
@@ -297,7 +297,7 @@ function setTrainer(id){const h=H(id),v=$('#trs').value;if(!v){alertMsg('Choisis
 /* Objectifs : les grandes courses des 10 à 11 prochains mois que ce cheval peut courir (discipline, âge, sexe) */
 function goalFeats(h,all){const lim=now().getTime()+330*DAY;const w=WORK[h.work||'poly'];
   return upcomingFeats(400).filter(({f,d})=>{if(+d>lim)return false;if(all)return true;
-    const okD=w.disc?(w.disc==='P'?f.disc==='P':w.disc==='C'?f.disc==='C'||f.disc==='S':f.disc===w.disc):(f.disc==='P')===(h.g.jump<.6||h.school<4);if(!okD)return false;
+    const J_=isJumper(h);if(J_?f.disc==='P':f.disc!=='P')return false;
     const a=new Date(d).getUTCFullYear()-h.born;const m=String(f.age||'').match(/(\d)(\+?)/);if(m&&(m[2]?a<+m[1]:a!==+m[1]))return false;
     if(f.sex==='F'&&h.sex!=='F')return false;if(f.sex==='M'&&h.sex==='F')return false;return true})}
 function setTarget(id,v){H(id).target=v||null;save();const q=()=>sheet.querySelector('.sh-in');const st=q().scrollTop;openHorse(id);q().scrollTop=st}
