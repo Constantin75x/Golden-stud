@@ -766,7 +766,9 @@ function openTransfer(importOnly){openSheet(`<h2>Transférer ma partie</h2>
 function importSave(code){try{code=(code||'').trim();if(!code.startsWith('CDO1:'))throw 0;const s=JSON.parse(decodeURIComponent(escape(atob(code.slice(5)))));if(!s||!s.stable||!s.horses)throw 0;
   S=s;if(S._slim){const kept=S.lots||{};S.lots={};delete S._slim;try{buildRealSales()}catch(e){}
     Object.keys(kept).forEach(k=>{if(S.lots[k]){kept[k].forEach(l=>{const i=S.lots[k].findIndex(x=>x.no===l.no);if(i>=0)S.lots[k][i]=l;else S.lots[k].push(l)})}else S.lots[k]=kept[k]})}if(S._slimR){const kr=S._slimR;delete S._slimR;S.progV=0;S.races=[];kr.forEach(r=>S.races[r.id]=r)}migrateProgram();save();closeSheet(true);U.screen='main';U.tab='home';applyReal();go(render);alertMsg('Partie importée : '+S.stable)}catch(e){alertMsg('Code invalide.')}}
+async function renameStable(){const n=((await askP('Nouveau nom de ton écurie (affiché en haut de l\'appli)',S.stable))||'').trim().slice(0,32);if(!n||n===S.stable)return;S.stable=n;save();closeSheet(true);renderMain();alertMsg('Ton écurie s\'appelle maintenant '+n+'.')}
 function openMenu(){openSheet(`<h2>Menu</h2><div class="sh-head">${silkSVG(S.silk,60)}<div><b>${esc(S.stable)}</b><p class="muted">Depuis le 16 novembre 2026 · semaine ${S.week}</p></div></div>
+  <button class="btn ghost" onclick="renameStable()">Renommer mon écurie</button>
   <button class="btn ghost" onclick="closeSheet(true);renderStudio()">Modifier ma casaque</button>
   <button class="btn ghost" onclick="closeSheet(true);U.screen='title';go(render)">Écran titre</button>
   <button class="btn ghost" onclick="S.rt=!RT_ON();if(S.rt){S.rtInit=0;refreshRealWeek()}else{S.races=buildProgram()}save();closeSheet(true);renderMain()">Courses : ${RT_ON()?'vraies courses en temps réel ✓ (passer en mode rapide)':'mode rapide (passer aux vraies courses en temps réel)'}</button>
