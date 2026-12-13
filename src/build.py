@@ -15,8 +15,12 @@ head='''<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="v
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Saira+Condensed:wght@600;700;800&family=Saira:wght@400;500;600&display=swap">
 '''
-doc=head+'<style>\n'+t('style.css')+'</style>\n</head><body>\n<div id="app"></div>\n<div id="sheet" hidden role="dialog" aria-modal="true"></div>\n<script>\n'+js+'''
+sw0=(root/'sw.js').read_text();nv=int(re.search(r'casaque-dor-v(\d+)',sw0).group(1))+1
+doc=head+'<style>\n'+t('style.css')+'</style>\n</head><body>\n<div id="app"></div>\n<div id="sheet" hidden role="dialog" aria-modal="true"></div>\n<script>\nconst APPV='+str(nv)+';\n'+js+'''
 </script>
+<script>/* Mise à jour automatique : quand l'appli revient au premier plan, elle vérifie s'il existe une version plus récente */
+(function(){if(location.protocol!=='https:')return;let busy=false;const chk=()=>{if(busy)return;busy=true;fetch('sw.js?t='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/casaque-dor-v(\\d+)/);if(m&&+m[1]>APPV){try{window.save&&window.S&&save()}catch(e){}const go=()=>location.reload();if(navigator.serviceWorker)navigator.serviceWorker.getRegistration().then(r=>r?r.update().then(go,go):go(),go);else go()}}).catch(()=>{}).finally(()=>{busy=false})};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()});setTimeout(chk,3000);setInterval(chk,5*60000)})();</script>
 <script src="chevaux.js" async></script>
 <script src="courses.js" async onload="try{if(window.S&&S.wk&&typeof rtTick==='function')rtTick()}catch(e){}"></script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:'){const had=!!navigator.serviceWorker.controller;let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!rl){rl=true;location.reload()}});navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')r.update()})}).catch(()=>{})}</script>
