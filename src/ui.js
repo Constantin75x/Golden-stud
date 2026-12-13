@@ -745,6 +745,14 @@ function openSheet(html,keepAuction){if(!keepAuction&&A&&!A.done){clearInterval(
 function closeSheet(silent){if(A&&!A.done){clearInterval(timer);A=null}else if(A&&A.done)A=null;cancelAnimationFrame(raf);sheet.hidden=true;sheet.innerHTML='';document.body.classList.remove('lock');if(!silent&&U.screen==='main')renderMain()}
 function alertMsg(t){const p=document.createElement('div');p.className='toast';p.textContent=t;document.body.appendChild(p);setTimeout(()=>p.remove(),2600)}
 let _cb=null;
+/* Boîtes de dialogue intégrées (les fenêtres natives prompt/confirm sont bloquées dans certaines applis) */
+function askBox(html,def,isP){return new Promise(res=>{const box=document.createElement('div');box.className='confirm';
+  box.innerHTML=`<div class="panel"><p>${esc(html)}</p>${isP?`<input type="text" class="askin" style="width:100%;margin:8px 0" value="${esc(def==null?'':String(def))}">`:''}<div class="row"><button class="btn ghost">Annuler</button><button class="btn">OK</button></div></div>`;
+  const [no,ok]=box.querySelectorAll('button');const inp=box.querySelector('input');const done=v=>{box.remove();res(v)};
+  no.onclick=()=>done(isP?null:false);ok.onclick=()=>done(isP?inp.value:true);if(inp)inp.onkeydown=e=>{if(e.key==='Enter')ok.click()};
+  document.body.appendChild(box);if(inp){inp.focus();inp.select()}})}
+function askP(t,d){return askBox(t,d,true)}
+function askC(t){return askBox(t,null,false)}
 function confirmBox(html,ok,fn){_cb=fn;const box=document.createElement('div');box.className='confirm';box.innerHTML=`<div class="panel"><p>${html}</p><div class="row"><button class="btn ghost" onclick="this.closest('.confirm').remove()">Annuler</button><button class="btn" onclick="this.closest('.confirm').remove();_cb&&_cb()">${ok}</button></div></div>`;document.body.appendChild(box)}
 /* Transfert de sauvegarde : un code à copier d'un appareil (ou de l'artefact) vers l'appli */
 function saveCode(){try{const lots={};Object.keys(S.lots||{}).forEach(k=>{const m=S.lots[k].filter(l=>l.status);if(m.length)lots[k]=m});const kr=[...new Set([...(S.entries||[]).map(e=>e.rid),...(S.claims||[]).map(c=>c.rid)])].map(i=>S.races[i]).filter(Boolean);const s=JSON.stringify(Object.assign({},S,{lots,_slim:1,races:[],_slimR:kr}));return 'CDO1:'+btoa(unescape(encodeURIComponent(s)))}catch(e){return ''}}

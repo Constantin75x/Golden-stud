@@ -40,8 +40,8 @@ const canCancel=l=>{if(!l||!l.buy||l.status!=='mine')return false;if(Date.now()-
   return ((h.runs||0)+(h.jruns||0))===(l.buy.runs||0)};
 function cancelBtn(l){if(!canCancel(l))return '';const left=Math.max(1,Math.ceil((CANCEL_MS-(Date.now()-l.buy.t))/3600000));
   return `<button class="btn ghost danger" onclick="cancelBuy('${l.key}',${l.no})">Annuler l'achat (encore ${left} h)</button>`}
-function cancelBuy(key,no){const l=S.lots[key].find(x=>x.no===no);if(!canCancel(l))return alertMsg('Ce n\'est plus possible : le délai de 24 heures est passé ou le cheval a déjà couru.');
-  const h=H(l.buy.hid);if(!confirm(`Annuler l'achat de ${disp(h)} ? Tu récupères ${eur(l.buy.paid)} et le cheval quitte ton écurie.`))return;
+async function cancelBuy(key,no){const l=S.lots[key].find(x=>x.no===no);if(!canCancel(l))return alertMsg('Ce n\'est plus possible : le délai de 24 heures est passé ou le cheval a déjà couru.');
+  const h=H(l.buy.hid);if(!await askC(`Annuler l'achat de ${disp(h)} ? Tu récupères ${eur(l.buy.paid)} et le cheval quitte ton écurie.`))return;
   addLog(`Annulation d'achat · lot ${lot3(no)} · ${saleInfo(key).s.n}`,l.buy.paid,'achats');
   S.horses=S.horses.filter(x=>x!==h);S.entries=(S.entries||[]).filter(e=>e.hid!==h.id);
   const doc=l.buy.doc;if(doc){S.applied=(S.applied||[]).filter(x=>x!==doc);REAL.docs=REAL.docs.filter(d=>d._id!==doc||!/^joueur-/.test(doc));if(!/^joueur-/.test(doc))(S.cancelled=S.cancelled||[]).push(doc)}

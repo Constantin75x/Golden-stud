@@ -15,7 +15,7 @@ SETUP=r'''()=>{try{closeSheet(true)}catch(e){}document.querySelectorAll('.cine')
  if(yr[1]){toBreaking(yr[1],TR[1])}
  if(yr[2]){yr[2].broken=true;yr[2].trainer=TRAINERS.find(t=>t.d.includes('O')).id;yr[2].status='training';yr[2].school=6;yr[2].work='haies';yr[2].fit=95}
  if(yr[3]){yr[3].broken=true;yr[3].status='repos';yr[3].inj=3}
- try{const F=farmAds()[0];buyFarm(F.id)}catch(e){}
+ try{window.askP=(t,d)=>Promise.resolve(d);window.askC=()=>Promise.resolve(true);const F=farmAds()[0];buyFarm(F.id)}catch(e){}
  const r=S.races.find(r=>yr[0]&&!eligible(yr[0],r));if(r){const jk=bestJk(r);S.entries.push({rid:r.id,hid:yr[0].id,jk:jk&&jk.id,tac:'auto'})}
  save();closeSheet(true);return S.horses.map(h=>h.name+':'+h.status).join(', ')}'''
 CLICK=r'''([where,i])=>{const box=where==='sheet'?document.querySelector('#sheet'):document.querySelector('#app');

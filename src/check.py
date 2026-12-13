@@ -9,11 +9,11 @@ with sync_playwright() as p:
     errs=[];pg.on('pageerror',lambda e:errs.append(str(e)));pg.on('console',lambda m:m.type=='error' and errs.append('console:'+m.text))
     pg.goto('file://'+str(ROOT/'index.html'));pg.wait_for_timeout(800)
     pg.click('text=Nouvelle partie');pg.click('text=Choisir ma casaque');pg.click('text=Commencer');pg.wait_for_timeout(800)
+    pg.evaluate('''async()=>{try{closeSheet(true)}catch(e){};window.askP=(t,d)=>Promise.resolve(d);window.askC=()=>Promise.resolve(true);const F=farmAds()[0];S.cash+=F.price;await buyFarm(F.id);try{closeSheet(true)}catch(e){}}''')
     out=pg.evaluate('''(W)=>{const issues=new Set();const log=[];S.rt=false;try{closeSheet(true)}catch(e){}
       const TR=TRAINERS.map(t=>t.id);
       // achats : un lot simulé de chaque vente
       try{const L=ensureLots('autumn-2026')||[];const T2=L.filter(l=>l.status!=='mine').slice(0,4);T2.forEach(l=>{l.price=l.price||20000;buyLot(l)})}catch(e){issues.add('buyLot '+e.message)}
-      try{const F=farmAds()[0];S.cash+=F.price;buyFarm(F.id);closeSheet(true)}catch(e){issues.add('buyFarm '+e.message)}
       const chk=(w)=>{if(!isFinite(S.cash))issues.add('cash NaN w'+w);
         S.horses.forEach(h=>{['cur','fit'].forEach(k=>{if(h[k]!=null&&!isFinite(h[k]))issues.add(`${h.name||h.id}.${k}=${h[k]} w${w}`)});
           try{const v=mkt(h);if(!isFinite(v))issues.add('mkt NaN '+(h.name||h.id))}catch(e){issues.add('mkt '+e.message)}
