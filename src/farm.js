@@ -146,3 +146,7 @@ async function buildBoxes(){const F=farmOf();const room=Math.max(0,Math.floor(fa
 
 /* Ancien nom par défaut « Haras de Écurie de … » : on le rend naturel (« Haras de … ») */
 function fixFarmName(){const F=S.farm;if(!F||!F.name)return;const m=F.name.match(/^Haras de (?:Écurie|Ecurie|Haras)\s+(.+)$/i);if(!m)return;(F.old=F.old||[]).push(F.name);F.name='Haras '+m[1]}
+
+/* Nom choisi par le joueur (partie d'origine), appliqué une seule fois */
+const NOM_JOUEUR='Galemont Stud';
+function applyNomJoueur(){if(!S||S.pid||S.nomFix===NOM_JOUEUR)return;S.stable=NOM_JOUEUR;if(S.farm){const o=S.farm.name;S.horses.forEach(h=>{if(h.bredAt===o)h.bredAt=NOM_JOUEUR});S.farm.name=NOM_JOUEUR}S.nomFix=NOM_JOUEUR;save()}
