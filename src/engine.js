@@ -624,9 +624,21 @@ const TRIAL_MS=3*864e5;
 function trialWait(h){if(!RT_ON())return h.lastWork===S.wk?1:0;return Math.max(0,(h.trialT||0)+TRIAL_MS-Date.now())}
 function trialGallop(h){
   const t=T(h.trainer);const est=h.cur-(100-h.fit)*.12+gauss()*3;h.lastWork=S.wk;h.trialT=Date.now();h.fit=Math.max(30,h.fit-3);
-  const mate=Math.round(est+gauss()*4);
-  const what=isFinite(est)?(est>=110?'Il a impressionné tout le monde':est>=98?'Excellent travail':est>=85?'Bon travail':est>=72?'Travail correct':'Travail laborieux'):'';
-  return `${what} sur ${h.g.jump>.6&&h.school>=4?'les obstacles d\'entraînement':'1 400 m en ligne droite'}, à côté d'un compagnon de valeur ${kg(mate)}. Niveau estimé : ${levelLabel(est).toLowerCase()} (valeur ≈ ${kg(est)}).`;
+  const mate=Math.round(est+gauss()*4);const J_=h.g.jump>.6&&h.school>=4;const tn=t?t.n.split(' ').slice(-1)[0]:'L\'entraîneur';
+  const pk=(k,a)=>{h.trialSeen=h.trialSeen||{};let c=a.filter(x=>x!==h.trialSeen[k]);if(!c.length)c=a;const v=pick(c);h.trialSeen[k]=v;return v};
+  const where=J_?pk('w',['sur les obstacles d\'entraînement','sur la piste de haies du centre','sur les petits obstacles, puis en ligne droite','sur la piste des steeple-chases de l\'entraînement','sur une série de six obstacles']):
+    pk('w',['sur 1 400 m en ligne droite','sur 1 600 m, en tournant','sur 1 200 m sur le sable','sur 1 800 m sur la piste en herbe','sur 1 000 m, finish appuyé','sur 2 000 m à un bon rythme']);
+  const comp=pk('c',['à côté d\'un compagnon de valeur','avec un leader de valeur','botte à botte avec un cheval de valeur','derrière un lièvre de valeur','en paire avec un cheval de valeur']);
+  const what=!isFinite(est)?'Galop':est>=110?pk('a',['Il a impressionné tout le monde','Un galop exceptionnel','Il a littéralement survolé son galop','Énorme impression ce matin']):est>=98?pk('a',['Excellent travail','Très beau galop','Son galop a été remarquable','Il a fini très fort']):est>=85?pk('a',['Bon travail','Galop satisfaisant','Il a bien répondu','Il a fait ce qu\'on attendait']):est>=72?pk('a',['Travail correct','Galop moyen','Il a fait le job, sans plus','Rien d\'exceptionnel']):pk('a',['Travail laborieux','Galop décevant','Il a peiné','Il n\'a pas suivi']);
+  const res=isFinite(est)&&isFinite(mate)?(est-mate>3?pk('r',['il l\'a laissé sur place à la fin','il a pris le dessus facilement','il a fini une longueur devant sans être sollicité']):est-mate<-3?pk('r',['il a dû s\'employer pour le suivre','il a été un peu battu à la fin','il a terminé derrière, mais sans se désunir']):pk('r',['ils ont fini ensemble','ils sont arrivés à hauteur','rien ne les séparait à l\'arrivée'])):'';
+  const det=[];
+  if(h.fit<80)det.push(pk('f',['Il a encore besoin de travail pour être affûté.','Il a soufflé un peu à la fin, il manque de condition.','Il n\'est pas encore à 100 %, ça viendra.']));
+  else if(h.fit>=92)det.push(pk('f',['Sa condition est excellente.','Il a récupéré très vite après le galop.','Physiquement, tout va bien.']));
+  if(J_)det.push(h.g.jump>.85?pk('j',['Il saute vite et bien.','Il gagne du terrain à chaque obstacle.','Il saute avec beaucoup de franchise.']):h.g.jump>.7?pk('j',['Il saute proprement.','Bon sauteur, sans prendre de risque.']):pk('j',['Il saute encore un peu à plat.','Il hésite parfois avant les obstacles.']));
+  else if(Math.random()<.6)det.push(h.g.dist>2000?pk('d',['Il a l\'air de vouloir de la distance.','Plus ça dure, meilleur il est.','C\'est un cheval de tenue.']):h.g.dist<1500?pk('d',['Il a beaucoup de vitesse.','Il a énormément de vitesse sur une courte distance.','Il a une belle pointe de vitesse.']):pk('d',['Il semble à l\'aise sur une distance moyenne.','Il a une bonne accélération.','Il se déplace bien, sans tirer.']));
+  if(Math.random()<.45)det.push(h.g.style<.35?pk('s',['Il aime aller devant.','Il va toujours de l\'avant.']):h.g.style>.65?pk('s',['Il faut l\'attendre, il finit fort.','Il aime être caché et venir à la fin.']):pk('s',['Il se place où on veut.','Il se laisse très bien piloter.']));
+  const quote=isFinite(est)?(est>=98?pk('q',['Je suis très content de lui.','On tient peut-être un bon cheval.','On peut viser un bel objectif.']):est>=85?pk('q',['On peut viser une jolie course.','Je suis plutôt satisfait.','Il progresse bien.']):est>=72?pk('q',['Il faudra choisir ses courses.','Il lui faut une course à sa portée.','On va continuer le travail.']):pk('q',['Il faut être patient avec lui.','Je ne suis pas inquiet, mais il doit progresser.','Il lui faut du temps.'])):'';
+  return `${what} ${where}, ${comp} ${kg(mate)}${res?' : '+res:''}. ${det.join(' ')} ${tn} : « ${quote} » Niveau estimé : ${levelLabel(est).toLowerCase()} (valeur ≈ ${kg(est)}).`.replace(/\s+/g,' ');
 }
 function jockeyComment(h,r,f,res,jk){
   const n=jk?jk.n.split(' ').slice(-1)[0]:'Le jockey';
