@@ -250,7 +250,7 @@ const CLO={MA:{l:'Débutants',lvl:72,tot:22000},RE:{l:'Réclamer',lvl:62,tot:150
 const CLRK={MA:0,RE:0,HA:1,C2:1,C1:1,L:2,G3:3,G2:4,G1:6};
 const discLab={P:'Plat',H:'Haies',S:'Steeple-chase',C:'Cross-country'};
 function goingFor(m,surf){if(surf==='PSF')return ['PSF',-.4];const s=seasonOf(m);const w={w:[0,1,3,3,2,2],sp:[1,3,3,2,1,.5],su:[3,3,2,1,.3,.2],au:[1,2,3,2,1,1]}[s];const i=+wpick(Object.fromEntries(w.map((x,i)=>[i,x])));return GOING[i]}
-function genWeek(){if(typeof trimPoolUse==='function')trimPoolUse();S.races=RT_ON()?[]:buildProgram();S.progV=2;S.claims=[];genAds();if(RT_ON())refreshRealWeek()}
+function genWeek(){if(typeof trimPoolUse==='function')trimPoolUse();if(RT_ON()){const keep=(S.races||[]).filter(r=>r.real&&!r.ran&&(r.date>=now().getTime()||S.entries.some(e=>e.rid===r.id)));const map={};keep.forEach((r,i)=>{map[r.id]=i;r.id=i});S.entries=S.entries.filter(e=>map[e.rid]!=null).map(e=>({...e,rid:map[e.rid]}));S.races=keep}else S.races=buildProgram();S.progV=2;S.claims=[];genAds();if(RT_ON())refreshRealWeek()}
 function genAds(){S.ads=[];return; // plus d'annonces inventées : achat à l'amiable par offre sur de vrais chevaux (amiable.js)
   const out=[];const n=3+rint(3);const flat=Object.keys(SIRE).filter(k=>sireJ(k)<.55),nh=Object.keys(SIRE).filter(k=>sireJ(k)>=.6);
   for(let i=0;i<n;i++){const jump=Math.random()<.35;const sire=pick(jump?nh:flat);const age=jump?3+rint(5):2+rint(4);
@@ -288,8 +288,8 @@ function genJump(t,m,se){
 }
 const isJ=r=>r.disc!=='P';
 const RL=r=>(isJ(r)?CLO:CLF)[r.c].l;
-function eligible(h,r){if(r.real&&(!r.run||!r.run.length))return 'Partants pas encore publiés';
-  if(r.real&&typeof RT_ON==='function'&&RT_ON()&&!r.ran&&Date.now()>r.date+(r.tm-parisOff(r.date)-10)*60000)return 'Engagements clos : la course part dans moins de 10 minutes ou est déjà courue';
+function eligible(h,r){
+  if(r.real&&typeof RT_ON==='function'&&RT_ON()&&!r.ran&&Date.now()>r.date+(r.tm-parisOff(r.date))*60000-ENTRY_H*3600e3)return 'Engagements clos : il faut engager au moins 48 h avant la course';
   if(h.status!=='training')return 'Pas à l\'entraînement';
   if(h.inj>0)return 'Blessé';
   if(!h.name)return 'Pas encore baptisé';
@@ -351,9 +351,11 @@ function drawPerf(x,hx,mad,pace){
   p+=(pace||0)*((x.sty??.5)-.5)*5;
   x.trouble=false;if(x.sty>.6&&Math.random()<.13*(1.35-x.jks)){p-=rand(2,6);x.trouble=true}
   const u=Math.random();if(u<.07)p-=rand(5,12);else if(u<.11)p+=rand(4,10);return p}
+const ENTRY_H=48; /* engagement au plus tard 48 h avant le départ */
 function ensureField(r){
   if(r.field)return r.field;
   if(r.real&&r.run&&r.run.length){r.field=realField(r);return r.field}
+  if(r.real)return []; /* vraie course : on attend les vrais partants, on n'en invente pas */
   const ry=yearOf(new Date(r.date));const nO=isJ(r)?8+rint(7):7+rint(8)-(r.c==='G1'?2:0);
   const names=new Set(S.horses.map(h=>h.name));const sires=Object.keys(SIRE).filter(k=>isJ(r)?sireJ(k)>=.5:sireJ(k)<.55);
   const jpool=jkPool(r).filter(j=>!(S.firstJk&&(S.firstJk.P===j.id||S.firstJk.O===j.id)));const F=[];const X=(r.cty||'FR')!=='FR';

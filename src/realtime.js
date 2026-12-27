@@ -37,16 +37,20 @@ function parseClaims(cond,tot){const t=String(cond||'').replace(/\u00a0/g,' ');c
   const b=Math.max(5000,Math.round((tot||15000)*.35/1000)*1000);return {opts:[b,b+4000,b+8000,b+12000],ok:0}}
 function raceFromCard(cd,date,id){const c=realClass(cd.type,cd.disc);const lvl=realLvl(c,cd.disc,cd.tot||20000,cd.type);
   const gg=cd.surf==='PSF'?['PSF',-.4]:goingFor(new Date(date).getUTCMonth(),'Gazon');
-  const r={id,real:1,key:date+'|'+cd.t+'|'+cd.rn,n:/[a-z]/.test(cd.n)?cd.n:titleName(cd.n),t:cd.t,cty:cd.cty||'FR',reu:cd.reu||0,rn:cd.rn,tm:tmMin(cd.tm),disc:cd.disc==='C'?'C':cd.disc,d:cd.d,c,type:cd.type,
+  const r={id,real:1,key:isoDay(date)+'|'+cd.t+'|'+cd.rn,n:/[a-z]/.test(cd.n)?cd.n:titleName(cd.n),t:cd.t,cty:cd.cty||'FR',reu:cd.reu||0,rn:cd.rn,tm:tmMin(cd.tm),disc:cd.disc==='C'?'C':cd.disc,d:cd.d,c,type:cd.type,
     age:cd.age||(cd.disc==='P'?'2+':'3+'),sex:cd.sex||null,band:null,lvl,tot:cd.tot||0,claim:0,date,surf:cd.surf==='PSF'?'PSF':'Gazon',going:cd.going||(gg[0]+' (estimé)'),gv:gg[1],prem:cd.reu===1,run:cd.run||[],arr:cd.arr||null,src:cd.src||''};
   const pc=parseCond(cd.cond);if(pc.age)r.age=pc.age;if(pc.sex)r.sex=pc.sex;if(pc.inedit)r.inedit=1;if(pc.maiden)r.maiden=1;if(pc.raced)r.raced=1;r.cond=cd.cond||'';
   if(c==='RE'){const pc2=parseClaims(cd.cond,r.tot);r.claims=pc2.opts;r.claimOk=pc2.ok;r.claim=pc2.opts[0]}
   r.fee=Math.max(150,Math.round(r.tot*(c==='G1'?.02:.012)/10)*10);return r}
 /* Ajoute au programme de la semaine les vraies courses publiées (et met à jour les arrivées) */
-function refreshRealWeek(){if(!S||!RT_ON())return 0;const C=realCards();const mon=now().getTime();let n=0;
+/* Anciennes parties : clés de course à normaliser et doublons à retirer */
+function dedupeReal(){if(!S||!S.races)return;S.races.forEach(r=>{if(r.real&&r.key&&/^\d{10,}\|/.test(r.key))r.key=isoDay(+r.key.split('|')[0])+r.key.slice(r.key.indexOf('|'))});
+  const seen={},keep=[];S.races.forEach(r=>{const k=r.real&&r.key;if(k&&seen[k]!=null){const j=seen[k];const mineR=S.entries.some(e=>e.rid===r.id),mineJ=S.entries.some(e=>e.rid===keep[j].id);if(mineR&&!mineJ)keep[j]=r;else if(mineR&&mineJ)keep.push(r);return}if(k)seen[k]=keep.length;keep.push(r)});
+  if(keep.length===S.races.length)return;const map={};keep.forEach((r,i)=>{map[r.id]=i;r.id=i});S.entries=S.entries.filter(e=>map[e.rid]!=null).map(e=>({...e,rid:map[e.rid]}));S.claims=(S.claims||[]).filter(c=>map[c.rid]!=null).map(c=>({...c,rid:map[c.rid]}));S.races=keep}
+function refreshRealWeek(){if(!S||!RT_ON())return 0;dedupeReal();const C=realCards();const mon=now().getTime();let n=0;
   if(!S.rtInit){S.races=(S.races||[]).filter((r,i)=>S.entries.some(e=>e.rid===r.id)||r.real);S.races.forEach((r,i)=>{const old=r.id;r.id=i;S.entries.forEach(e=>{if(e.rid===old)e.rid=i})});S.rtInit=1}
-  for(let i=0;i<7;i++){const d=mon+i*DAY;const L=C[isoDay(d)]||[];L.forEach(cd=>{const key=isoDay(d)+'|'+cd.t+'|'+cd.rn;const ex=S.races.find(r=>r.key===key);
-    if(ex){if(cd.arr&&!ex.arr)ex.arr=cd.arr;if(cd.run&&cd.run.length&&!ex.field)ex.run=cd.run;if(cd.going&&!ex.ran)ex.going=cd.going;if(cd.cond&&!ex.cond){const pc=parseCond(cd.cond);ex.cond=cd.cond;if(pc.age)ex.age=pc.age;ex.sex=pc.sex||ex.sex;ex.inedit=pc.inedit;ex.maiden=pc.maiden;ex.raced=pc.raced;if(ex.c==='RE'){const q=parseClaims(cd.cond,ex.tot);if(q.ok){ex.claims=q.opts;ex.claimOk=1;ex.claim=q.opts[0]}}}
+  for(let i=0;i<14;i++){const d=mon+i*DAY;const L=C[isoDay(d)]||[];L.forEach(cd=>{const key=isoDay(d)+'|'+cd.t+'|'+cd.rn;const ex=S.races.find(r=>r.key===key);
+    if(ex){if(cd.arr&&!ex.arr)ex.arr=cd.arr;if(cd.run&&cd.run.length&&(!ex.field||!ex.field.some(f=>!f.hid))){ex.run=cd.run;delete ex.field}if(cd.going&&!ex.ran)ex.going=cd.going;if(cd.cond&&!ex.cond){const pc=parseCond(cd.cond);ex.cond=cd.cond;if(pc.age)ex.age=pc.age;ex.sex=pc.sex||ex.sex;ex.inedit=pc.inedit;ex.maiden=pc.maiden;ex.raced=pc.raced;if(ex.c==='RE'){const q=parseClaims(cd.cond,ex.tot);if(q.ok){ex.claims=q.opts;ex.claimOk=1;ex.claim=q.opts[0]}}}
       if(ex.field&&cd.run)cd.run.forEach(x=>{const f=ex.field.find(y=>!y.hid&&y.no===x[0]);if(f&&x[6])f.claimP=+String(x[6]).replace(/\D/g,'')||0})}else{S.races.push(raceFromCard(cd,d,S.races.length));n++}})}
   // Grands Groupe 1 au Japon et à Hong Kong : la course apparaît, ses vrais partants arrivent quand ils sont publiés
   const y=yearOf(now());[y,y+1].forEach(Y=>FEATS.filter(f=>f.cty==='JP'||f.cty==='HK').forEach(f=>{const d=f.dt(Y).getTime();if(d<mon||d>=mon+7*DAY)return;
