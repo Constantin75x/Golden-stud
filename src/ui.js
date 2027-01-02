@@ -174,7 +174,7 @@ function viewHome(){
     if(h.status==='training'&&h.target){const x=goalFeats(h,true).find(({f})=>f.n===h.target);if(x){const w=Math.round((x.d-now())/(7*DAY));todo.push([`Objectif de ${h.name} : ${h.target} dans ${w} semaine${w>1?'s':''}.`,`openHorse(${h.id})`])}}
     if(h.status==='training'&&recentRuns(h)>=3)todo.push([`${h.name} a beaucoup couru : pense à le laisser souffler.`,`openHorse(${h.id})`]);
     if(h.status==='repos'&&!h.trainer)todo.push([`Choisis un entraîneur pour ${disp(h)}.`,`openHorse(${h.id})`]);
-  if(h.status==='broodmare'&&inSeason()&&!h.preg&&!h.cover&&ageAt(h)<=20)todo.push([`${h.name} attend son étalon (saison de monte).`,`U.tab='stud';go(renderMain)`]);
+  if(h.status==='broodmare'&&inSeason()&&!h.preg&&!h.cover&&!h.resa&&ageAt(h)<=20)todo.push([`${h.name} attend son étalon (saison de monte).`,`U.tab='stud';go(renderMain)`]);
   });
   const big=S.races.filter(r=>r.feat);
   const nw=S.news.slice(0,14);
@@ -195,7 +195,7 @@ function horseCard(h){
   if(S.entries.some(e=>e.hid===h.id))tags.push('<span class="pill g">Engagé</span>');
   if(h.forSale)tags.push('<span class="pill l">En vente</span>');
   if(h.preg)tags.push(`<span class="pill">Pleine de ${esc(h.preg.sire)}</span>`);
-  if(h.cover)tags.push('<span class="pill">Saillie en cours</span>');
+  if(h.cover)tags.push('<span class="pill">Saillie en cours</span>');if(h.resa)tags.push(`<span class="pill">Saillie réservée : ${esc(h.resa.sire)}</span>`);
   const val=h.status==='training'?`<div class="mini"><span>Plat</span><b>${kg(h.OR)}</b></div><div class="mini"><span>Obst.</span><b>${kg(h.ORj)}</b></div><div class="mini"><span>Forme</span><b>${Math.round(h.fit)}</b></div>`:`<div class="mini"><span>Valeur</span><b>${keur(mkt(h))}</b></div>`;
   return `<button class="card hcard" onclick="openHorse(${h.id})"><div class="hc-top"><div class="pt">${horsePhoto(Object.assign(horseLook(h),{foal:ageAt(h)<=1,rug:h.status==='training'?S.silk:null}),{w:120,seed:h.id})}</div><div><b>${esc(disp(h))}</b><span class="muted">${ageTxt(h)} · ${sexTxt(h)} · par ${esc(h.sire)}${tr&&h.status==='training'?' · '+tr.n:''}</span></div></div><div class="hc-bot">${val}<div class="tags">${tags.join('')}</div></div></button>`;
 }
@@ -253,7 +253,7 @@ function openHorse(id){
     else actions+=`<p class="muted">Un yearling peut partir à l'entraînement à partir de juillet.</p>`;
   }
   if(h.status==='broodmare'){
-    actions+=inSeason()?(h.preg||h.cover?'':`<button class="btn" onclick="openStallions(${h.id})">Choisir un étalon</button>`):`<p class="muted">Saison de monte : du 10 février à fin juin.</p>`;
+    actions+=resaLine(h)+(inSeason()&&!h.preg&&!h.cover?`<button class="btn" onclick="openStallions(${h.id})">Choisir un étalon</button>`:!h.cover&&!h.resa?`<p class="muted">Saison de monte : du 10 février à fin juin. Tu peux déjà réserver la saillie.</p><button class="btn" onclick="openStallions(${h.id})">Réserver une saillie</button>`:'');
   }
   if(h.status==='stallion'){
     actions+=`<label class="f"><span>Tarif de saillie (€)</span><input type="number" id="sfee" step="500" value="${h.fee}"></label><p class="muted">Tarif conseillé : ${eur(nice(mkt(h)/55))}. Plus il est haut, moins d'éleveurs réservent.</p><button class="btn ghost" onclick="setFee(${h.id})">Fixer le tarif</button>`;
@@ -284,7 +284,7 @@ function openHorse(id){
   ${h.status!=='stallion'?`<div class="panel" id="sellblk"><span class="lbl" style="color:var(--gold)">Vendre ${esc(disp(h))}</span><p class="small muted">Valeur estimée aujourd'hui : <b>${eur(nice(mkt(h)))}</b>.</p>${sellBlock}</div>`:''}`);
 }
 function breedBtn(h){const a=ageAt(h);
-  if(h.status==='broodmare')return inSeason()&&!h.preg&&!h.cover?`<button class="btn ghost" onclick="openStallions(${h.id})">Choisir un étalon</button>`:'';
+  if(h.status==='broodmare')return inSeason()&&!h.preg&&!h.cover?`<button class="btn ghost" onclick="openStallions(${h.id})">Choisir un étalon</button>`:!h.cover&&!h.resa?`<button class="btn ghost" onclick="openStallions(${h.id})">Réserver une saillie</button>`:'';
   if(h.sex==='F'&&a>=3&&(h.status==='training'||h.status==='repos'))return `<button class="btn ghost" onclick="toBreed(${h.id})">Reproduction</button>`;
   if(h.sex==='M'&&h.bt>=3&&a>=3&&(h.status==='training'||h.status==='repos'))return `<button class="btn ghost" onclick="toBreed(${h.id})">Étalon</button>`;
   return '';}
@@ -581,10 +581,10 @@ function applyReal(){setTimeout(()=>{try{applyPleines();applyValeurs();save()}ca
 function viewStud(){
   const mares=S.horses.filter(h=>h.status==='broodmare'),stal=S.horses.filter(h=>h.status==='stallion'),young=S.horses.filter(h=>h.status==='haras');
   return `${tag(inSeason()?'Saison de monte ouverte':'Hors saison de monte')}<h2>Le haras</h2>
-  <p class="muted">${inSeason()?'Choisis un étalon pour chaque poulinière vide. Échographie 3 semaines après la saillie, naissance environ 11 mois plus tard.':'La saison de monte va du 10 février à fin juin. Les tarifs sont les vrais tarifs 2026 des étalons.'}</p>
+  <p class="muted">${inSeason()?'Choisis un étalon pour chaque poulinière vide. Échographie 3 semaines après la saillie, naissance environ 11 mois plus tard.':'La saison de monte va du 10 février à fin juin. Tu peux déjà inscrire chaque poulinière chez l\'étalon de ton choix : la saillie sera faite et payée à l\'ouverture. Les tarifs sont les vrais tarifs 2026 des étalons.'}</p>
   ${farmPanel()}
   <span class="lbl">Poulinières · ${mares.length}</span>
-  ${mares.length?`<div class="grid">${mares.map(h=>`<div class="card"><div class="mare-pt">${horsePhoto(Object.assign(horseLook(h),{}),{w:170,seed:h.id})}${(()=>{const f=S.horses.find(x=>x.dam===h.name&&ageAt(x)<=0);return f?`${foalBadge()}`:''})()}</div><div class="hc-top"><div><b>${esc(h.name)}</b><span class="muted">${ageAt(h)} ans · par ${esc(h.sire)}</span></div></div><p class="small">${h.preg?`Pleine de <b>${esc(h.preg.sire)}</b> · naissance vers le ${fd(h.preg.due,{year:'numeric'})}`:h.cover?`Saillie par ${esc(h.cover.sire)} · échographie le ${fd(h.cover.check)}`:'Vide'}</p>${inSeason()&&!h.preg&&!h.cover?`<button class="btn" onclick="openStallions(${h.id})">Choisir un étalon</button>`:''}<button class="link" onclick="openHorse(${h.id})">Fiche</button></div>`).join('')}</div>`:'<p class="muted">Aucune poulinière. Achètes-en une à la Vente d\'Élevage, ou mets une pouliche à la reproduction.</p>'}
+  ${mares.length?`<div class="grid">${mares.map(h=>`<div class="card"><div class="mare-pt">${horsePhoto(Object.assign(horseLook(h),{}),{w:170,seed:h.id})}${(()=>{const f=S.horses.find(x=>x.dam===h.name&&ageAt(x)<=0);return f?`${foalBadge()}`:''})()}</div><div class="hc-top"><div><b>${esc(h.name)}</b><span class="muted">${ageAt(h)} ans · par ${esc(h.sire)}</span></div></div><p class="small">${h.preg?`Pleine de <b>${esc(h.preg.sire)}</b> · naissance vers le ${fd(h.preg.due,{year:'numeric'})}`:h.cover?`Saillie par ${esc(h.cover.sire)} · échographie le ${fd(h.cover.check)}`:'Vide'}</p>${resaLine(h)}${inSeason()&&!h.preg&&!h.cover?`<button class="btn" onclick="openStallions(${h.id})">Choisir un étalon</button>`:!h.cover&&!h.resa?`<button class="btn" onclick="openStallions(${h.id})">Réserver une saillie</button>`:''}<button class="link" onclick="openHorse(${h.id})">Fiche</button></div>`).join('')}</div>`:'<p class="muted">Aucune poulinière. Achètes-en une à la Vente d\'Élevage, ou mets une pouliche à la reproduction.</p>'}
   ${(()=>{const c=S.horses.filter(h=>h.sex==='F'&&ageAt(h)>=3&&(h.status==='training'||h.status==='repos'));return c.length?`<div class="panel"><span class="lbl" style="color:var(--gold)">Mettre une jument à la reproduction</span>${c.map(h=>`<button class="todo" onclick="toBreed(${h.id})"><span><b>${esc(h.name)}</b><small class="muted"> · ${ageAt(h)} ans · ${h.wins} v. · ${STATUS[h.status]}</small></span><span>›</span></button>`).join('')}</div>`:''})()}
   <span class="lbl">Jeunes · ${young.length}</span>${young.length?`<div class="grid">${young.map(horseCard).join('')}</div>`:'<p class="muted">Aucun jeune cheval.</p>'}
   <span class="lbl">Étalons · ${stal.length}</span>${stal.length?`<div class="grid">${stal.map(horseCard).join('')}</div>`:'<p class="muted">Un mâle gagnant de Groupe peut faire la monte chez toi à la fin de sa carrière.</p>'}
@@ -592,12 +592,17 @@ function viewStud(){
 }
 function openStallions(mid){
   const m=H(mid);const own=S.horses.filter(h=>h.status==='stallion');
-  openSheet(`${tag('Saison de monte')}<h2>Un étalon pour ${esc(m.name)}</h2><p class="muted">${esc(m.name)}, ${ageAt(m)} ans, par ${esc(m.sire)}. Tarifs 2026 publiés par les haras.</p>
+  const now_=inSeason()&&!m.preg,pay=x=>now_?canPay(x):true;
+  openSheet(`${tag(now_?'Saison de monte':'Réservation de saillie')}<h2>Un étalon pour ${esc(m.name)}</h2><p class="muted">${esc(m.name)}, ${ageAt(m)} ans, par ${esc(m.sire)}. Tarifs 2026 publiés par les haras.${now_?'':m.preg?' Elle est pleine : la saillie réservée sera faite après la naissance, pendant la saison de monte, et payée à ce moment-là.':' La saillie sera faite et payée à l\'ouverture de la monte, le 10 février.'}</p>
   ${own.length?`<span class="lbl">Tes étalons (gratuit)</span>${own.map(s=>`<button class="todo" onclick="doCover(${mid},'${esc(s.name).replace(/'/g,"\\'")}')">${esc(s.name)}<span>0 €</span></button>`).join('')}`:''}
-  <span class="lbl">Plat</span>${ROSTER.filter(r=>!r[3].includes('obstacle')).map(r=>`<button class="todo" onclick="doCover(${mid},'${r[0].replace(/'/g,"\\'")}')" ${canPay(r[1])?'':'disabled'}><span>${r[0]}<small class="muted"> · ${r[3]} · ${distLabel(sireD(r[0])).split(' (')[0]}</small></span><b>${r[2]}</b></button>`).join('')}
-  <span class="lbl">Obstacle</span>${ROSTER.filter(r=>r[3].includes('obstacle')).map(r=>`<button class="todo" onclick="doCover(${mid},'${r[0].replace(/'/g,"\\'")}')" ${canPay(r[1])?'':'disabled'}><span>${r[0]}<small class="muted"> · ${r[3]}</small></span><b>${r[2]}</b></button>`).join('')}`);
+  <span class="lbl">Plat</span>${ROSTER.filter(r=>!r[3].includes('obstacle')).map(r=>`<button class="todo" onclick="doCover(${mid},'${r[0].replace(/'/g,"\\'")}')" ${pay(r[1])?'':'disabled'}><span>${r[0]}<small class="muted"> · ${r[3]} · ${distLabel(sireD(r[0])).split(' (')[0]}</small></span><b>${r[2]}</b></button>`).join('')}
+  <span class="lbl">Obstacle</span>${ROSTER.filter(r=>r[3].includes('obstacle')).map(r=>`<button class="todo" onclick="doCover(${mid},'${r[0].replace(/'/g,"\\'")}')" ${pay(r[1])?'':'disabled'}><span>${r[0]}<small class="muted"> · ${r[3]}</small></span><b>${r[2]}</b></button>`).join('')}`);
 }
-function doCover(mid,sire){const m=H(mid);confirmBox(`Faire saillir <b>${esc(m.name)}</b> par <b>${esc(sire)}</b> ?`,'Réserver la saillie',()=>{cover(m,sire);save();closeSheet();renderMain()})}
+function doCover(mid,sire){const m=H(mid);if(!(inSeason()&&!m.preg)){confirmBox(`Inscrire <b>${esc(m.name)}</b> chez <b>${esc(sire)}</b> ? La saillie sera faite et payée à l'ouverture de la monte.`,'Réserver la saillie',()=>{bookCover(m,sire);save();closeSheet();renderMain()});return}
+  confirmBox(`Faire saillir <b>${esc(m.name)}</b> par <b>${esc(sire)}</b> ?`,'Réserver la saillie',()=>{cover(m,sire);save();closeSheet();renderMain()})}
+function resaLine(h){if(!h.resa)return '';const own=S.horses.some(x=>x.status==='stallion'&&x.name===h.resa.sire);
+  return `<p class="small">Saillie réservée : <b>${esc(h.resa.sire)}</b> · ${own?'gratuit':eur(feeOf(h.resa.sire))}, à payer le jour de la saillie</p><button class="link" onclick="openStallions(${h.id})">Changer d'étalon</button> <button class="link" onclick="cancelResa(${h.id})">Annuler</button>`}
+function cancelResa(id){const h=H(id);if(!h||!h.resa)return;const s=h.resa.sire;h.resa=null;news(`Réservation de ${s} pour ${h.name} annulée.`,'info');save();renderMain();if(typeof closeSheet==='function')try{closeSheet(true)}catch(e){}}
 
 /* ---------- Finances ---------- */
 function viewMoney(){

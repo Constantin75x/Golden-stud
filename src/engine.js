@@ -492,6 +492,15 @@ function cover(mare,sire){
   mare.cover={sire,date:S.wk,check:addDays(now(),21).getTime()};
   news(`${mare.name} saillie par ${sire}${fee?' ('+eur(fee)+')':''}. Échographie dans 3 semaines.`,'breed');
 }
+/* Réservation de saillie : on inscrit la jument hors saison, la saillie est faite (et payée) à l'ouverture de la monte. */
+function bookCover(mare,sire){mare.resa={sire,at:now().getTime()};news(`Saillie de ${mare.name} par ${sire} réservée : elle sera faite dès l'ouverture de la monte.`,'breed')}
+function doResa(h){
+  if(!h.resa||h.status!=='broodmare'||h.preg||h.cover||!inSeason())return;
+  const sire=h.resa.sire;h.resa=null;
+  const own=S.horses.find(x=>x.status==='stallion'&&x.name===sire);
+  if(!own&&!canPay(feeOf(sire))){news(`Saillie de ${h.name} par ${sire} annulée : pas assez d'argent pour payer ${eur(feeOf(sire))}.`,'bad');return}
+  cover(h,sire);
+}
 function stallionBook(h){
   const q=Math.max(h.OR||0,h.ORj||0)+h.bt*2+sireT(h.sire)*2;
   const demand=clamp((q-95)*2.2+20,4,140);const fair=mkt(h)/55;const k=clamp(fair/Math.max(1000,h.fee),.15,1.6);
@@ -554,6 +563,7 @@ function advanceWeek(){
         news(`Naissance : ${sx==='F'?'une pouliche':'un poulain'} par ${sire} et ${h.name} !`,'breed');
       }
     }
+    doResa(h);
   });
   // étalons : saison de monte
   const d=sun;
